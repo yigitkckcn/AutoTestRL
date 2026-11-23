@@ -11,9 +11,12 @@ from pathlib import Path
 from datetime import datetime
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-PYTHON_EXE = BASE_DIR / "venv" / "bin" / "python"
-if PYTHON_EXE.exists() and sys.executable != str(PYTHON_EXE):
-    os.execv(str(PYTHON_EXE), [str(PYTHON_EXE)] + sys.argv)
+VENV_PYTHON = BASE_DIR / "venv" / "bin" / "python"
+if VENV_PYTHON.exists() and sys.executable != str(VENV_PYTHON):
+    os.execv(str(VENV_PYTHON), [str(VENV_PYTHON)] + sys.argv)
+
+# Eğer venv varsa onu, yoksa (GitHub Actions, Docker vb.) mevcut çalışan Python'ı kullan
+PYTHON_EXE = str(VENV_PYTHON) if VENV_PYTHON.exists() else sys.executable
 
 REPORTS_DIR = BASE_DIR / "reports"
 REPORTS_DIR.mkdir(exist_ok=True)
