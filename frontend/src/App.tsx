@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { ReactFlowProvider, useReactFlow, type Node } from '@xyflow/react';
-import type { Task, GraphMode, LayoutDirection, GraphData, ToastMessage, GraphNodeData } from './types';
-import { getTasks, checkBackendHealth, analyzeCode } from './services/api';
+import type { Task, GraphMode, LayoutDirection, GraphData, ToastMessage, GraphNodeData, CodeMetricsResponse } from './types';
+import { getTasks, checkBackendHealth, analyzeCode, fetchCodeMetrics } from './services/api';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { Canvas } from './components/Canvas';
 import { CodePanel } from './components/CodePanel';
 import { InspectorPanel } from './components/InspectorPanel';
+import { MetricsModal } from './components/MetricsModal';
 import { Toast } from './components/Toast';
 import { exportAsPng, exportAsSvg, exportAsJson } from './utils/exportUtils';
 
@@ -50,6 +51,10 @@ const AppContent: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
+  // User Story-2: Metrik Modalı State
+  const [isMetricsModalOpen, setIsMetricsModalOpen] = useState(false);
+  const [codeMetrics, setCodeMetrics] = useState<CodeMetricsResponse | null>(null);
+
   const addToast = useCallback(
     (title: string, description?: string, type: ToastMessage['type'] = 'info') => {
       const id = `${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
@@ -89,6 +94,11 @@ const AppContent: React.FC = () => {
         const result = await analyzeCode(codeToAnalyze, mode, dir);
         setGraphData(result);
         setSelectedNode(null);
+
+        // User Story-2: Metrikleri arka planda güncelle
+        fetchCodeMetrics(codeToAnalyze)
+          .then((m) => setCodeMetrics(m))
+          .catch(() => {});
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Grafik analizi sırasında hata oluştu.';
         setErrorMessage(msg);
@@ -199,6 +209,7 @@ const AppContent: React.FC = () => {
         metrics={graphData.metrics}
         activeTaskName={activeTaskName}
         isBackendConnected={isBackendConnected}
+        onOpenMetrics={() => setIsMetricsModalOpen(true)}
       />
 
       {/* Main Workspace Split */}
@@ -246,6 +257,14 @@ const AppContent: React.FC = () => {
           onCopyNotice={() => addToast('Kopyalandı', 'Kod panoya kopyalandı', 'success')}
         />
       </div>
+
+      {/* User Story-2: Metrik & Kalite Modalı */}
+      <MetricsModal
+        isOpen={isMetricsModalOpen}
+        onClose={() => setIsMetricsModalOpen(false)}
+        metrics={codeMetrics}
+        taskTitle={activeTaskName}
+      />
 
       {/* Toast Notification Layer */}
       <Toast toasts={toasts} onDismiss={dismissToast} />

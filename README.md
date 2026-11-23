@@ -2,7 +2,10 @@
 
 > **Ders:** Yazılım Sınama  
 > **Proje:** Reinforcement Learning ile Otomatik TestCase Hazırlama  
-> **Tamamlanan Aşama:** User Story-1 (HumanEval Graph Görselleştirme Altyapısı)
+> **Tamamlanan Aşamalar:**  
+> - ✅ **User Story-1:** HumanEval Graph (CFG & AST) Görselleştirme Altyapısı (10 Puan)  
+> - ✅ **User Story-2:** Radon & Halstead ile 16+ Kod Metriği, Kiviyat Diyagramı ve Blok Histogramı (10 Puan)  
+> - ✅ **Yazılım Kalite & Mimari:** N-Katmanlı Mimari, Singleton/Strategy/Factory/Builder Kalıpları, 20 White-Box Testi
 
 ---
 
@@ -12,10 +15,9 @@ Bu proje, Python kaynak kodlarını analiz ederek **Kontrol Akış Grafı (Contr
 
 ---
 
-## 🎯 User Story-1 Kapsamı
+## 🎯 Tamamlanan Kullanıcı Hikayeleri
 
-> **User Story-1:** *HumanEval veri setinden alınan bir kodun program içerisinde Graph olarak gösterimi. Hazır kütüphane kullanılabilir.*
-
+### User Story-1: HumanEval Kod Çizge Görselleştirmesi (10 Puan)
 - **HumanEval Entegrasyonu:** 164 problemin tümü (fonksiyon imzası, prompt/docstring, referans çözüm, test kodları) listelenebilir, filtrelenebilir ve aranabilir.
 - **İki Farklı Graf Modu:**
   1. **Control Flow Graph (CFG):** Fonksiyonun temel blokları (Basic Blocks), karar düğümleri (`If`), döngü düğümleri (`For`, `While`), `True` / `False` dal etiketleri, döngü geri dönüşleri (loop-back) ve çıkış düğümleri.
@@ -27,36 +29,63 @@ Bu proje, Python kaynak kodlarını analiz ederek **Kontrol Akış Grafı (Contr
   - Grafı **JSON, SVG veya PNG** olarak dışa aktarabilme.
 - **Özel Kod Alanı (Custom Code Editor):** HumanEval dışındaki herhangi bir Python kodunu yapıştırıp anında grafını ve metriklerini çıkarabilme özelliği.
 
+### User Story-2: Koddan En Az 10 Metrik Üretimi (10 Puan)
+Notlandırma belgesindeki *"Koddan en az 10 adet metrik (ölçüt) üretimi. Hazır kütüphane bu iş için kullanılabilir Örnek radon"* maddesine uygun olarak **16 farklı yazılım metriği** üretilmektedir:
+1. **LOC (Lines of Code):** Toplam fiziksel kod satırı sayısı.
+2. **SLOC (Source LOC):** Boşluk ve yorumlar hariç kaynak kod satırları.
+3. **LLOC (Logical LOC):** Yürütülebilir mantıksal ifade sayısı.
+4. **Comments (Yorum Satırları):** Belgelendirme ve açıklama satırları.
+5. **Comment Ratio (%):** Yorum satırı oranı ($Comments / (SLOC + Comments)$).
+6. **Cyclomatic Complexity $V(G)$:** Radon McCabe döngüsel karmaşıklığı.
+7. **Cyclomatic Complexity Rank:** A'dan F'ye harf notu.
+8. **CFG Cyclomatic Complexity:** Graf tabanlı $E - N + 2P$ karmaşıklığı.
+9. **Decision Points Count:** `If`, `Elif` ve koşullu dallanma adedi.
+10. **Loop Count:** `For` ve `While` döngü blokları sayısı.
+11. **Maintainability Index (MI):** Bakım Yapılabilirlik İndeksi (0 - 100).
+12. **Maintainability Rank:** A, B veya C bakım derecesi.
+13. **Halstead Program Vocabulary ($\eta = \eta_1 + \eta_2$):** Tekil operatör ve operandların toplamı.
+14. **Halstead Program Length ($N = N_1 + N_2$):** Toplam operatör ve operand adedi.
+15. **Halstead Volume ($V = N \log_2 \eta$):** Program bilgi hacmi (bit).
+16. **Halstead Difficulty ($D = \frac{\eta_1}{2} \cdot \frac{N_2}{\eta_2}$):** Algoritmik zorluk derecesi.
+17. **Halstead Effort ($E = D \cdot V$):** Zihinsel çaba katsayısı.
+18. **Halstead Time to Program ($T = E / 18$):** Tahmini geliştirme süresi (saniye).
+19. **Halstead Delivered Bugs ($B = V / 3000$):** Kod tabanındaki tahmini hata adedi.
+
+#### 📊 Source Monitor & SonarQube Kriterleri (Kiviyat & Blok Histogram)
+Notlandırma belgesindeki kalite kriterlerini karşılamak amacıyla:
+- **Kiviyat (Radar) Grafiği:** Bakım İndeksi, Basitlik, Yorum Yoğunluğu, Anlaşılabilirlik ve Kontrol Akışı Dengesi olmak üzere 5 eksende görselleştirilir.
+- **Blok Histogramı:** Fonksiyon bloklarının karmaşıklık derecelerine (A: 1-5, B: 6-10, C: 11-20, D: 21-30, E: 31-40, F: 41+) göre dağılım çubuğu.
+- **Metrik Karnesi İndirme:** Tüm metrikler tek tıkla JSON formatında indirilebilir.
+
 ---
 
 ## 🏗️ N-Katmanlı Mimari (N-Tier Architecture)
 
-Notlandırma belgesinde belirtilen **N-Katmanlı Mimari** ve **Tasarım Kalıpları** ilkelerine tam uyumlu olarak geliştirilmiştir:
-
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │ 1. Sunum Katmanı (Presentation Layer)                       │
-│    • Modern Web Dashboard (React + TypeScript + Tailwind)   │
+│    • Modern Web Dashboard (React 19 + TypeScript + Tailwind)│
 │    • İnteraktif Çizge Motoru (@xyflow/react / Dagre)        │
-│    • Düğüm İnceleyici ve Kod Görüntüleme Paneli             │
+│    • Story-2 Metrik Modalı (16+ Metrik, Kiviyat, Histogram) │
 └──────────────────────────────┬──────────────────────────────┘
                                │ REST API (JSON)
 ┌──────────────────────────────▼──────────────────────────────┐
 │ 2. API / Denetleyici Katmanı (Controller Layer)             │
 │    • FastAPI REST API Uç Noktaları                          │
-│    • /api/datasets/humaneval, /api/graph/generate, /metrics │
+│    • /api/datasets/humaneval, /api/graph/generate           │
+│    • /api/metrics/analyze, /api/metrics/dataset/summary     │
 └──────────────────────────────┬──────────────────────────────┘
                                │
 ┌──────────────────────────────▼──────────────────────────────┐
 │ 3. İş Mantığı / Servis Katmanı (Service Layer)              │
 │    • CFGGraphGenerator & ASTGraphGenerator                 │
-│    • DatasetService (Görev yönetimi ve biçimlendirme)       │
-│    • MetricService (Radon & Halstead analizi)               │
+│    • MetricService (Radon, Halstead, Kiviyat & Histogram)   │
+│    • DatasetService (Görev yönetimi ve tam kod üretimi)     │
 └──────────────────────────────┬──────────────────────────────┘
                                │
 ┌──────────────────────────────▼──────────────────────────────┐
 │ 4. Veri Erişim Katmanı (Repository Layer)                   │
-│    • HumanEvalRepository (JSONL veri seti yöneticisi)       │
+│    • HumanEvalRepository (Singleton, Thread-Safe JSONL)     │
 │    • data/humaneval.jsonl (164 problem)                     │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -108,16 +137,16 @@ Notlandırma kriterlerinde yer alan White-Box test gereksinimine uygun olarak ka
 ./venv/bin/python -m pytest tests/ -v
 ```
 
-Test Kapsamı:
+Toplam **20 adet birim ve entegrasyon testi** (%100 Başarı):
 - `test_api.py`: Tüm FastAPI uç noktaları (Health, Dataset, Graph, Metrics).
 - `test_dataset.py`: Singleton repository, görev arama ve sayfalama.
-- `test_graph.py`: Factory, Strategy, CFG koşullu dallanma, döngü geri dönüşleri, AST sözdizim ağacı.
-- `test_metrics.py`: Radon satır metrikleri, döngüsel karmaşıklık ve Halstead metrikleri.
+- `test_graph.py`: Factory, Strategy, CFG koşul dallanmaları (`True`/`False`), döngüler ve AST doğruluk testleri.
+- `test_metrics.py`: En az 10 metrik üretimi doğrulaması, Radon satır metrikleri, karmaşıklık, Halstead formülleri, Kiviyat ve Blok Histogram testleri.
 
 ---
 
-## 📈 Gelecek Aşamalar (Story 2 - 6 Entegrasyonu)
+## 📈 Gelecek Aşamalar (Story 3 - 6 Entegrasyonu)
 
-- **Story-2 (10 Metrik):** Radon & Halstead metrik motoru (`MetricService`) hazırlandı.
 - **Story-3 & 4 (RL ile Test Case & Coverage):** CFG grafımız, RL ajanı için durum (state) ve ödül (reward) hesaplama matrisine doğrudan bağlanacaktır.
-- **Story-5 & 6 (Mutasyon ve Toplu Test):** Modüler repository katmanı diğer veri setlerini (`TestGenEval`, `67_Python_Code_Small`) kolayca ekleyecek şekilde genişletilebilir.
+- **Story-5 (Mutasyon & Süre):** Test çalıştırma ve mutasyon motoru servise eklenecek.
+- **Story-6 (Toplu Test Modülü):** Repository katmanı `67_Python_Code_Small` ve `TestGenEval` gibi veri setlerini de destekleyecek şekilde genişleyecek.

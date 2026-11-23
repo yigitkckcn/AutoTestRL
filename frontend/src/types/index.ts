@@ -85,3 +85,58 @@ export interface ToastMessage {
   description?: string;
   type: 'info' | 'success' | 'warning' | 'error';
 }
+
+// User Story-2: Metrik Tipleri
+export interface MetricItem {
+  id: string;
+  name: string;
+  value: string | number;
+  unit: string;
+  description: string;
+  category: 'lines' | 'complexity' | 'maintainability' | 'halstead';
+  status: 'good' | 'warning' | 'danger' | 'normal';
+}
+
+export interface KiviyatMetric {
+  axis: string;
+  value: number;
+  raw_value: string;
+  ideal: number;
+}
+
+export interface HalsteadData {
+  h1: number;
+  h2: number;
+  N1: number;
+  N2: number;
+  vocabulary: number;
+  length: number;
+  calculated_length: number;
+  volume: number;
+  difficulty: number;
+  effort: number;
+  time: number;
+  bugs: number;
+}
+
+export interface CodeMetricsResponse {
+  loc: number;
+  lloc: number;
+  sloc: number;
+  comments: number;
+  blank: number;
+  comment_ratio: number;
+  cyclomatic_complexity: number;
+  cyclomatic_complexity_rank: string;
+  cfg_complexity?: number;
+  decision_count: number;
+  loop_count: number;
+  function_count: number;
+  maintainability_index: number;
+  maintainability_rank: string;
+  halstead: HalsteadData;
+  kiviyat_data: KiviyatMetric[];
+  complexity_histogram: Record<string, number>;
+  metric_items: MetricItem[];
+  metadata: Record<string, unknown>;
+}

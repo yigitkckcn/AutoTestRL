@@ -12,6 +12,7 @@ import {
   FileCode2,
   Server,
   WifiOff,
+  BarChart3,
 } from 'lucide-react';
 import type { GraphMode, LayoutDirection, GraphMetrics } from '../types';
 
@@ -26,6 +27,7 @@ interface HeaderProps {
   metrics: GraphMetrics;
   activeTaskName: string;
   isBackendConnected: boolean;
+  onOpenMetrics?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -39,6 +41,7 @@ export const Header: React.FC<HeaderProps> = ({
   metrics,
   activeTaskName,
   isBackendConnected,
+  onOpenMetrics,
 }) => {
   return (
     <header className="h-16 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md px-4 flex items-center justify-between shrink-0 select-none z-20">
@@ -60,6 +63,16 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-400 border border-indigo-500/30">
               Story 1: Code Graph (AST & CFG)
             </span>
+            {onOpenMetrics && (
+              <button
+                onClick={onOpenMetrics}
+                className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-[10px] font-bold shadow-sm shadow-emerald-500/30 transition-all border border-emerald-400/40 cursor-pointer"
+                title="User Story 2: Radon, Halstead, Kiviyat ve 16+ Kod Metrikleri"
+              >
+                <BarChart3 className="h-3 w-3" />
+                Story 2: Kod Metrikleri (16+)
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
