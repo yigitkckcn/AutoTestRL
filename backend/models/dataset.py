@@ -2,7 +2,7 @@
 HumanEval Veri Seti Modelleri (Entities / DTOs)
 """
 from typing import List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 
 class HumanEvalTask(BaseModel):
@@ -13,10 +13,12 @@ class HumanEvalTask(BaseModel):
     test: str = Field(..., description="Birim test fonksiyonu (check)")
     entry_point: str = Field(..., description="Ana fonksiyon adı")
 
+    @computed_field
     @property
     def full_code(self) -> str:
         """Çalıştırılabilir tam kaynak kod (prompt + canonical_solution)"""
         return f"{self.prompt}{self.canonical_solution}"
+
 
     @property
     def task_number(self) -> int:

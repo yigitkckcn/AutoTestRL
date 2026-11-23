@@ -88,6 +88,12 @@ class HumanEvalRepository:
         with self._data_lock:
             return len(self._tasks)
 
+    def get_all_raw_tasks(self) -> List[HumanEvalTask]:
+        """Tüm ham görevleri liste olarak döndürür."""
+        with self._data_lock:
+            return list(self._tasks)
+
+
     def get_all(
         self,
         search: Optional[str] = None,

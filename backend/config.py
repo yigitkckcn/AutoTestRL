@@ -4,11 +4,13 @@ Tasarım Kalıbı: Singleton Pattern
 """
 from pathlib import Path
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class AppConfig(BaseModel):
     """Singleton konfigürasyon sınıfı"""
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
     app_name: str = "AutoTest-RL: Otomatik TestCase ve Graf Analizörü"
     version: str = "1.0.0"
     debug: bool = True
@@ -21,8 +23,6 @@ class AppConfig(BaseModel):
     humaneval_file: Path = Path(__file__).resolve().parent.parent / "data" / "humaneval.jsonl"
     frontend_dist_dir: Path = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 
-    class Config:
-        arbitrary_types_allowed = True
 
 
 class ConfigManager:
