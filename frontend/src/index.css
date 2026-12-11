@@ -1,42 +1,365 @@
 @import "tailwindcss";
 @import "@xyflow/react/dist/style.css";
 
-:root {
+/* ==========================================================================
+   Soft Dual-Theme Token System (Default: Soft Light / White Mode)
+   ========================================================================== */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Surfaces — soft alabaster & misty stone */
+  --bg-canvas: #f2f5f9;
+  --bg-chrome: #fafbfd;
+  --bg-surface: #ffffff;
+  --bg-subtle: #edf1f6;
+  --bg-hover: #e5ebf3;
+  --bg-active: #e7f0fa;
+  --bg-code: #f7f9fc;
+  --bg-overlay: rgba(248, 250, 253, 0.94);
+  --bg-backdrop: rgba(30, 41, 59, 0.32);
+
+  /* Borders */
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  /* Typography */
+  --text-primary: #1e293b;
+  --text-secondary: #475569;
+  --text-muted: #7c8ca3;
+  --text-on-accent: #ffffff;
+
+  /* Soft Primary Accent (Dusty Cornflower Sky) */
+  --accent: #4b89c4;
+  --accent-hover: #3d79b3;
+  --accent-soft-bg: rgba(75, 137, 196, 0.12);
+  --accent-border: rgba(75, 137, 196, 0.32);
+  --accent-text: #2e6da6;
+  --focus-ring: rgba(75, 137, 196, 0.45);
+
+  /* Soft Semantic Accents */
+  --sem-good: #52a882;
+  --sem-good-bg: rgba(82, 168, 130, 0.12);
+  --sem-good-border: rgba(82, 168, 130, 0.34);
+  --sem-good-text: #2a7856;
+
+  --sem-warn: #d49746;
+  --sem-warn-bg: rgba(212, 151, 70, 0.13);
+  --sem-warn-border: rgba(212, 151, 70, 0.36);
+  --sem-warn-text: #946019;
+
+  --sem-loop: #8a78c4;
+  --sem-loop-bg: rgba(138, 120, 196, 0.13);
+  --sem-loop-border: rgba(138, 120, 196, 0.34);
+  --sem-loop-text: #5d4c99;
+
+  --sem-danger: #d47082;
+  --sem-danger-bg: rgba(212, 112, 130, 0.12);
+  --sem-danger-border: rgba(212, 112, 130, 0.34);
+  --sem-danger-text: #9e3f52;
+
+  --sem-neutral: #8e9cb0;
+  --sem-neutral-bg: rgba(142, 156, 176, 0.13);
+  --sem-neutral-border: rgba(142, 156, 176, 0.32);
+  --sem-neutral-text: #4c5b70;
+
+  /* Graph Canvas & Shadows */
+  --canvas-dot: #d0d9e6;
+  --canvas-glow: rgba(122, 174, 224, 0.14);
+  --minimap-mask: rgba(236, 241, 248, 0.72);
+  --shadow-node: 0 6px 18px -6px rgba(30, 41, 59, 0.10), 0 1px 3px rgba(30, 41, 59, 0.05);
+  --shadow-floating: 0 14px 34px -10px rgba(30, 41, 59, 0.16), 0 2px 6px rgba(30, 41, 59, 0.06);
+  --shadow-modal: 0 24px 56px -12px rgba(30, 41, 59, 0.22);
+
+  /* Edge Badges */
+  --edge-normal: #94a3b8;
+  --edge-badge-true-bg: #eef8f3;
+  --edge-badge-false-bg: #fdf1f3;
+  --edge-badge-loop-bg: #f4f1fb;
+
+  /* Python Syntax Highlighting — Soft Daylight */
+  --syn-keyword: #3670a8;
+  --syn-func: #2c7a5c;
+  --syn-builtin: #5d6db0;
+  --syn-string: #3d7d60;
+  --syn-number: #b36b2b;
+  --syn-comment: #8594aa;
+
+  /* Charts */
+  --chart-grid: #dce3ee;
+  --chart-grid-outer: #c2cde0;
+  --chart-tick: #7c8ca3;
+  --chart-label: #334155;
+  --chart-label-muted: #64748b;
+
+  /* Scrollbars */
+  --scroll-thumb: rgba(100, 116, 139, 0.24);
+  --scroll-thumb-hover: rgba(100, 116, 139, 0.42);
+}
+
+/* ==========================================================================
+   Soft Dark Mode — Calm Nordic Twilight Slate
+   ========================================================================== */
+[data-theme="dark"] {
   color-scheme: dark;
+
+  /* Surfaces — soft twilight slate (no harsh #000) */
+  --bg-canvas: #161a23;
+  --bg-chrome: #1c212c;
+  --bg-surface: #232937;
+  --bg-subtle: #181d27;
+  --bg-hover: #2b3344;
+  --bg-active: rgba(125, 179, 224, 0.14);
+  --bg-code: #171b24;
+  --bg-overlay: rgba(28, 33, 44, 0.94);
+  --bg-backdrop: rgba(10, 13, 20, 0.68);
+
+  /* Borders */
+  --border-subtle: rgba(196, 210, 230, 0.10);
+  --border-strong: rgba(196, 210, 230, 0.19);
+
+  /* Typography */
+  --text-primary: #e5ebf3;
+  --text-secondary: #a9b6ca;
+  --text-muted: #76859d;
+  --text-on-accent: #0f1722;
+
+  /* Soft Primary Accent (Soft Mist Sky) */
+  --accent: #7cb4e2;
+  --accent-hover: #92c3eb;
+  --accent-soft-bg: rgba(124, 180, 226, 0.14);
+  --accent-border: rgba(124, 180, 226, 0.30);
+  --accent-text: #95c6ee;
+  --focus-ring: rgba(124, 180, 226, 0.50);
+
+  /* Soft Semantic Accents (Pastel Dusk) */
+  --sem-good: #78c4a1;
+  --sem-good-bg: rgba(120, 196, 161, 0.14);
+  --sem-good-border: rgba(120, 196, 161, 0.28);
+  --sem-good-text: #8fd4b4;
+
+  --sem-warn: #deb46c;
+  --sem-warn-bg: rgba(222, 180, 108, 0.14);
+  --sem-warn-border: rgba(222, 180, 108, 0.28);
+  --sem-warn-text: #e8c484;
+
+  --sem-loop: #ac9bdf;
+  --sem-loop-bg: rgba(172, 155, 223, 0.14);
+  --sem-loop-border: rgba(172, 155, 223, 0.28);
+  --sem-loop-text: #bfb0ea;
+
+  --sem-danger: #de8a99;
+  --sem-danger-bg: rgba(222, 138, 153, 0.14);
+  --sem-danger-border: rgba(222, 138, 153, 0.28);
+  --sem-danger-text: #eba2af;
+
+  --sem-neutral: #8a99b0;
+  --sem-neutral-bg: rgba(138, 153, 176, 0.14);
+  --sem-neutral-border: rgba(138, 153, 176, 0.28);
+  --sem-neutral-text: #b7c4d6;
+
+  /* Graph Canvas & Shadows */
+  --canvas-dot: #2c3547;
+  --canvas-glow: rgba(124, 180, 226, 0.06);
+  --minimap-mask: rgba(18, 22, 30, 0.72);
+  --shadow-node: 0 8px 22px -8px rgba(8, 11, 18, 0.55);
+  --shadow-floating: 0 16px 38px -10px rgba(8, 11, 18, 0.65);
+  --shadow-modal: 0 24px 64px -12px rgba(6, 9, 15, 0.75);
+
+  /* Edge Badges */
+  --edge-normal: #677790;
+  --edge-badge-true-bg: #1b2d29;
+  --edge-badge-false-bg: #2f2027;
+  --edge-badge-loop-bg: #252236;
+
+  /* Python Syntax Highlighting — Soft Twilight */
+  --syn-keyword: #8abce6;
+  --syn-func: #8ad1ae;
+  --syn-builtin: #a4b8ea;
+  --syn-string: #96cfa9;
+  --syn-number: #e3bc7c;
+  --syn-comment: #76859c;
+
+  /* Charts */
+  --chart-grid: #2a3345;
+  --chart-grid-outer: #3d4961;
+  --chart-tick: #76859d;
+  --chart-label: #cbd5e1;
+  --chart-label-muted: #8a99b0;
+
+  /* Scrollbars */
+  --scroll-thumb: rgba(169, 182, 202, 0.20);
+  --scroll-thumb-hover: rgba(169, 182, 202, 0.38);
 }
 
 body {
   margin: 0;
   padding: 0;
-  background-color: #090d16;
-  color: #f1f5f9;
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   overflow: hidden;
-  height: 100vh;
+  height: 100dvh;
   width: 100vw;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+
+::selection {
+  background-color: var(--accent-soft-bg);
+  color: var(--accent-text);
 }
 
 #root {
-  height: 100vh;
+  height: 100dvh;
   width: 100vw;
   overflow: hidden;
 }
 
-/* Custom scrollbars */
+code,
+pre,
+.font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft architectural canvas backdrop */
+.canvas-backdrop {
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(
+    ellipse 70% 45% at 50% 0%,
+    var(--canvas-glow),
+    transparent 70%
+  );
+}
+
+/* Shared focus utility */
+.focus-ring:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+/* Smooth panel & modal entry */
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-enter {
+  animation: modalEnter 180ms var(--ease-out) forwards;
+}
+
+@keyframes dropdownEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dropdown-enter {
+  animation: dropdownEnter 140ms var(--ease-out) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-enter,
+  .dropdown-enter {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* React Flow theme-aware controls & minimap */
+.react-flow__controls {
+  background-color: var(--bg-overlay) !important;
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--shadow-floating) !important;
+  overflow: hidden;
+  margin: 12px !important;
+}
+
+.react-flow__controls-button {
+  background-color: transparent !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+  fill: var(--text-secondary) !important;
+  width: 28px !important;
+  height: 28px !important;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: none !important;
+}
+
+.react-flow__controls-button:hover {
+  background-color: var(--bg-hover) !important;
+  color: var(--text-primary) !important;
+  fill: var(--text-primary) !important;
+}
+
+.react-flow__minimap {
+  background-color: var(--bg-overlay) !important;
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--shadow-floating) !important;
+  margin: 12px !important;
+}
+
+.react-flow__node {
+  cursor: pointer;
+}
+
+.react-flow__edge-path {
+  stroke-linecap: round;
+}
+
+/* Hide scrollbars cleanly where desired */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Refined scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.6);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(71, 85, 105, 0.6);
-  border-radius: 3px;
+  background: var(--scroll-thumb);
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.9);
+  background: var(--scroll-thumb-hover);
 }

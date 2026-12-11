@@ -1,16 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
-  Code,
-  FileText,
-  TestTube2,
+  Code2,
   Copy,
   Check,
-  ChevronDown,
-  ChevronUp,
   Maximize2,
   Minimize2,
 } from 'lucide-react';
 import type { Task, GraphNodeData } from '../types';
+import { highlightPythonCode } from '../utils/pythonHighlight';
 
 interface CodePanelProps {
   task: Task | null;
@@ -20,6 +17,15 @@ interface CodePanelProps {
   onCopyNotice?: () => void;
 }
 
+const TABS: Array<{ id: 'full' | 'solution' | 'prompt' | 'test'; label: string }> = [
+  { id: 'full', label: 'Tam Kod' },
+  { id: 'solution', label: 'Çözüm' },
+  { id: 'prompt', label: 'Prompt' },
+  { id: 'test', label: 'Testler' },
+];
+
+const btnBase = 'active:scale-[0.97] transition-colors duration-150 focus-ring';
+
 export const CodePanel: React.FC<CodePanelProps> = ({
   task,
   customCode,
@@ -27,188 +33,183 @@ export const CodePanel: React.FC<CodePanelProps> = ({
   selectedNodeData,
   onCopyNotice,
 }) => {
-  const [activeTab, setActiveTab] = useState<'solution' | 'prompt' | 'test' | 'full'>('solution');
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [activeTab, setActiveTab] = useState<'full' | 'solution' | 'prompt' | 'test'>('full');
   const [isExpanded, setIsExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
+  const highlightedLineRef = useRef<HTMLDivElement | null>(null);
 
-  // Determine current code to display
   let currentCode = '';
   if (isCustomMode) {
     currentCode = customCode || '';
   } else if (task) {
-    if (activeTab === 'solution') {
+    if (activeTab === 'full') {
+      currentCode = task.full_code;
+    } else if (activeTab === 'solution') {
       currentCode = task.canonical_solution;
     } else if (activeTab === 'prompt') {
       currentCode = task.prompt;
-    } else if (activeTab === 'test') {
-      currentCode = task.test;
     } else {
-      currentCode = task.full_code;
+      currentCode = task.test;
     }
   }
 
-  const lines = currentCode.split('\n');
+  const canHighlight = isCustomMode || activeTab === 'full';
+  const highlightStart = canHighlight ? selectedNodeData?.lineStart : undefined;
+  const highlightEnd = canHighlight ? selectedNodeData?.lineEnd : undefined;
 
-  // Node highlight range (line numbers in nodeData are 1-based)
-  const highlightStart = selectedNodeData?.lineStart;
-  const highlightEnd = selectedNodeData?.lineEnd;
+  useEffect(() => {
+    if (highlightStart !== undefined && highlightedLineRef.current) {
+      highlightedLineRef.current.scrollIntoView({
+        block: 'center',
+        behavior: 'smooth',
+      });
+    }
+  }, [highlightStart, highlightEnd, activeTab]);
 
-  const handleCopy = () => {
-    if (!currentCode) return;
-    navigator.clipboard.writeText(currentCode);
-    setCopied(true);
-    if (onCopyNotice) onCopyNotice();
-    setTimeout(() => setCopied(false), 2000);
+  const highlightedLines = useMemo(() => highlightPythonCode(currentCode), [currentCode]);
+
+  const handleCopy = async () => {
+    if (!currentCode || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(currentCode);
+      setCopied(true);
+      if (onCopyNotice) onCopyNotice();
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard blocked
+    }
   };
 
   return (
-    <div
-      className={`border-l border-slate-800 bg-slate-950 flex flex-col transition-all duration-300 z-10 select-none ${
-        isCollapsed
-          ? 'w-12'
-          : isExpanded
-          ? 'w-[520px]'
-          : 'w-[380px]'
+    <aside
+      aria-label="Kaynak Kod Görüntüleyici"
+      className={`border-l border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex flex-col transition-[width] duration-200 z-10 select-none shrink-0 ${
+        isExpanded ? 'w-[490px]' : 'w-[376px]'
       }`}
     >
-      {/* Header bar */}
-      <div className="h-10 px-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/60 shrink-0">
-        {!isCollapsed && (
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-            {!isCustomMode ? (
-              <>
-                <button
-                  onClick={() => setActiveTab('solution')}
-                  className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
-                    activeTab === 'solution'
-                      ? 'bg-slate-800 text-sky-400'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <Code className="h-3 w-3" />
-                  Çözüm
-                </button>
-                <button
-                  onClick={() => setActiveTab('prompt')}
-                  className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
-                    activeTab === 'prompt'
-                      ? 'bg-slate-800 text-sky-400'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <FileText className="h-3 w-3" />
-                  Docstring
-                </button>
-                <button
-                  onClick={() => setActiveTab('test')}
-                  className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
-                    activeTab === 'test'
-                      ? 'bg-slate-800 text-sky-400'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <TestTube2 className="h-3 w-3" />
-                  Testler
-                </button>
-              </>
-            ) : (
-              <span className="text-xs font-medium text-slate-300 flex items-center gap-1">
-                <Code className="h-3 w-3 text-sky-400" />
-                Özel Kod Görüntüleyici
-              </span>
-            )}
+      {/* Top Tab & Action Bar */}
+      <div className="h-11 px-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
+        {!isCustomMode ? (
+          <div
+            role="tablist"
+            aria-label="Kod sekmeleri"
+            className="flex items-center gap-0.5 rounded-lg bg-[var(--bg-subtle)] p-0.5 border border-[var(--border-subtle)] min-w-0"
+          >
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-2.5 py-1 rounded-md text-[11.5px] font-medium whitespace-nowrap shrink-0 ${btnBase} ${
+                  activeTab === tab.id
+                    ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] shadow-xs border border-[var(--accent-border)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)] pl-1">
+            <Code2 className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <span>Özel Python Kodu</span>
           </div>
         )}
 
-        {/* Action icons */}
-        <div className="flex items-center gap-1 ml-auto">
-          {!isCollapsed && (
-            <>
-              <button
-                onClick={handleCopy}
-                className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                title="Kodu Kopyala"
-              >
-                {copied ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-              </button>
-
-              <button
-                onClick={() => setIsExpanded(!isExpanded)}
-                className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                title={isExpanded ? 'Paneli Daralt' : 'Paneli Genişlet'}
-              >
-                {isExpanded ? (
-                  <Minimize2 className="h-3.5 w-3.5" />
-                ) : (
-                  <Maximize2 className="h-3.5 w-3.5" />
-                )}
-              </button>
-            </>
-          )}
+        <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleCopy}
+            aria-label="Kodu kopyala"
+            title="Kodu Kopyala"
+            className={`p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] ${btnBase}`}
+          >
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-[var(--sem-good)]" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+          </button>
 
           <button
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-            title={isCollapsed ? 'Paneli Aç' : 'Paneli Gizle'}
+            type="button"
+            onClick={() => setIsExpanded((v) => !v)}
+            aria-label={isExpanded ? 'Kod panelini daralt' : 'Kod panelini genişlet'}
+            title={isExpanded ? 'Daralt' : 'Genişlet'}
+            className={`p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] ${btnBase}`}
           >
-            {isCollapsed ? (
-              <ChevronDown className="h-3.5 w-3.5 rotate-90" />
+            {isExpanded ? (
+              <Minimize2 className="h-3.5 w-3.5" />
             ) : (
-              <ChevronUp className="h-3.5 w-3.5 rotate-90" />
+              <Maximize2 className="h-3.5 w-3.5" />
             )}
           </button>
         </div>
       </div>
 
-      {/* Code Display with line numbering */}
-      {!isCollapsed ? (
-        <div className="flex-1 overflow-auto bg-slate-950 p-2 font-mono text-[11px] select-text">
-          {lines.map((line, idx) => {
-            const lineNum = idx + 1;
-            const isHighlighted =
-              highlightStart !== undefined &&
-              highlightEnd !== undefined &&
-              lineNum >= highlightStart &&
-              lineNum <= highlightEnd;
+      {/* Code Lines */}
+      <div
+        tabIndex={0}
+        aria-label="Kaynak kod satırları"
+        className="flex-1 overflow-auto bg-[var(--bg-code)] py-2.5 font-mono text-[12px] select-text focus-ring"
+      >
+        {highlightedLines.map((tokens, idx) => {
+          const lineNum = idx + 1;
+          const isHighlighted =
+            highlightStart !== undefined &&
+            highlightEnd !== undefined &&
+            lineNum >= highlightStart &&
+            lineNum <= highlightEnd;
+          const isFirstHighlighted = isHighlighted && lineNum === highlightStart;
 
-            return (
-              <div
-                key={idx}
-                className={`flex items-start gap-3 py-0.5 px-2 rounded font-mono transition-colors ${
-                  isHighlighted
-                    ? 'bg-sky-950/80 text-sky-200 border-l-2 border-sky-400 shadow-sm'
-                    : 'text-slate-300 hover:bg-slate-900/50'
-                }`}
+          return (
+            <div
+              key={idx}
+              ref={isFirstHighlighted ? highlightedLineRef : undefined}
+              style={{
+                borderLeftColor: isHighlighted ? 'var(--accent)' : 'transparent',
+                backgroundColor: isHighlighted ? 'var(--accent-soft-bg)' : undefined,
+              }}
+              className={`flex items-start gap-3 py-[2px] px-3 transition-colors duration-150 border-l-2 ${
+                isHighlighted ? '' : 'hover:bg-[var(--bg-hover)]/40'
+              }`}
+            >
+              <span
+                className="w-6 shrink-0 text-right select-none tabular-nums text-[11px] leading-[1.6]"
+                style={{
+                  color: isHighlighted ? 'var(--accent-text)' : 'var(--text-muted)',
+                  fontWeight: isHighlighted ? 600 : 400,
+                }}
               >
-                <span
-                  className={`w-6 shrink-0 text-right select-none ${
-                    isHighlighted ? 'text-sky-400 font-bold' : 'text-slate-600'
-                  }`}
-                >
-                  {lineNum}
-                </span>
-                <span className="whitespace-pre flex-1 leading-5">
-                  {line || ' '}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="flex-1 flex flex-col items-center pt-4">
-          <span
-            style={{ writingMode: 'vertical-rl' }}
-            className="text-xs text-slate-500 font-medium tracking-widest uppercase"
-          >
-            Kod Paneli
+                {lineNum}
+              </span>
+              <span className="whitespace-pre text-[var(--text-primary)] leading-[1.6] pr-4">
+                {tokens}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Footer Status Strip */}
+      <div className="h-7 px-3 border-t border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-between text-[10.5px] text-[var(--text-muted)] font-mono tabular-nums shrink-0">
+        <span>Python · {highlightedLines.length} satır</span>
+        {highlightStart !== undefined ? (
+          <span style={{ color: 'var(--accent-text)' }} className="font-medium">
+            Seçili: L{highlightStart}
+            {highlightEnd && highlightEnd !== highlightStart ? `–${highlightEnd}` : ''}
           </span>
-        </div>
-      )}
-    </div>
+        ) : (
+          <span>
+            {!isCustomMode && activeTab !== 'full'
+              ? 'Satır vurgusu: Tam Kod'
+              : 'Düğüm seçilmedi'}
+          </span>
+        )}
+      </div>
+    </aside>
   );
 };

@@ -8,13 +8,20 @@ function downloadFile(blobUrl: string, filename: string) {
   link.click();
 }
 
+function getActiveCanvasBackground(): string {
+  const val = getComputedStyle(document.documentElement)
+    .getPropertyValue('--bg-canvas')
+    .trim();
+  return val || '#f2f5f9';
+}
+
 export async function exportAsPng(filename: string): Promise<boolean> {
   const container = document.querySelector('.react-flow__viewport') as HTMLElement;
   if (!container) return false;
 
   try {
     const dataUrl = await toPng(container, {
-      backgroundColor: '#090d16',
+      backgroundColor: getActiveCanvasBackground(),
       pixelRatio: 2,
     });
     downloadFile(dataUrl, `${filename}.png`);
@@ -31,7 +38,7 @@ export async function exportAsSvg(filename: string): Promise<boolean> {
 
   try {
     const dataUrl = await toSvg(container, {
-      backgroundColor: '#090d16',
+      backgroundColor: getActiveCanvasBackground(),
     });
     downloadFile(dataUrl, `${filename}.svg`);
     return true;

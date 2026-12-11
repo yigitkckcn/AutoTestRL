@@ -5,7 +5,6 @@ import {
   type EdgeProps,
   getSmoothStepPath,
 } from '@xyflow/react';
-import { Check, X, RotateCcw } from 'lucide-react';
 import type { GraphEdgeData } from '../../types';
 
 export const CustomEdge: React.FC<EdgeProps> = ({
@@ -31,27 +30,28 @@ export const CustomEdge: React.FC<EdgeProps> = ({
     targetX,
     targetY,
     targetPosition,
-    borderRadius: 14,
+    borderRadius: 12,
   });
 
-  // Dynamic styling based on branch type
-  let strokeColor = '#64748b'; // slate-500
-  let strokeWidth = 1.75;
-  let strokeDasharray: string | undefined = undefined;
+  let strokeColor = 'var(--edge-normal)';
+  let strokeWidth = 1.65;
+  let strokeDasharray: string | undefined;
 
   if (branchType === 'true') {
-    strokeColor = '#10b981'; // emerald-500
-    strokeWidth = 2;
+    strokeColor = 'var(--sem-good)';
+    strokeWidth = 1.9;
   } else if (branchType === 'false') {
-    strokeColor = '#f43f5e'; // rose-500
-    strokeWidth = 2;
+    strokeColor = 'var(--sem-danger)';
+    strokeWidth = 1.9;
   } else if (branchType === 'loop') {
-    strokeColor = '#a855f7'; // purple-500
-    strokeWidth = 2;
-    strokeDasharray = '5,5';
-  } else if (selected) {
-    strokeColor = '#38bdf8'; // sky-400
-    strokeWidth = 2.5;
+    strokeColor = 'var(--sem-loop)';
+    strokeWidth = 1.9;
+    strokeDasharray = '5 4';
+  }
+
+  if (selected) {
+    strokeColor = 'var(--accent)';
+    strokeWidth = 2.4;
   }
 
   const customStyle: React.CSSProperties = {
@@ -59,7 +59,7 @@ export const CustomEdge: React.FC<EdgeProps> = ({
     stroke: strokeColor,
     strokeWidth,
     strokeDasharray,
-    transition: 'stroke 0.2s, stroke-width 0.2s',
+    transition: 'stroke 150ms ease, stroke-width 150ms ease',
   };
 
   const hasBadge = branchType === 'true' || branchType === 'false' || branchType === 'loop';
@@ -73,25 +73,43 @@ export const CustomEdge: React.FC<EdgeProps> = ({
             style={{
               position: 'absolute',
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
-              pointerEvents: 'all',
+              pointerEvents: 'none',
             }}
             className="nodrag nopan"
           >
             {branchType === 'true' && (
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-emerald-950/90 text-emerald-300 border border-emerald-500/50 shadow-md backdrop-blur-sm">
-                <Check className="w-3 h-3 text-emerald-400" />
+              <span
+                style={{
+                  backgroundColor: 'var(--edge-badge-true-bg)',
+                  color: 'var(--sem-good-text)',
+                  borderColor: 'var(--sem-good-border)',
+                }}
+                className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold font-mono border shadow-2xs"
+              >
                 True
               </span>
             )}
             {branchType === 'false' && (
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-rose-950/90 text-rose-300 border border-rose-500/50 shadow-md backdrop-blur-sm">
-                <X className="w-3 h-3 text-rose-400" />
+              <span
+                style={{
+                  backgroundColor: 'var(--edge-badge-false-bg)',
+                  color: 'var(--sem-danger-text)',
+                  borderColor: 'var(--sem-danger-border)',
+                }}
+                className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold font-mono border shadow-2xs"
+              >
                 False
               </span>
             )}
             {branchType === 'loop' && (
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-purple-950/90 text-purple-300 border border-purple-500/50 shadow-md backdrop-blur-sm">
-                <RotateCcw className="w-3 h-3 text-purple-400" />
+              <span
+                style={{
+                  backgroundColor: 'var(--edge-badge-loop-bg)',
+                  color: 'var(--sem-loop-text)',
+                  borderColor: 'var(--sem-loop-border)',
+                }}
+                className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold font-mono border shadow-2xs"
+              >
                 Döngü
               </span>
             )}

@@ -1,12 +1,12 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
-  Info,
   X,
   ArrowRight,
   ArrowLeft,
   Code2,
   Layers,
   GitBranch,
+  ScanSearch,
 } from 'lucide-react';
 import type { GraphNodeData, GraphData } from '../types';
 
@@ -17,174 +17,302 @@ interface InspectorPanelProps {
   onClose: () => void;
 }
 
+const btnBase = 'active:scale-[0.98] transition-colors duration-150 focus-ring';
+
+function getNodeTypeMeta(nodeType: string): {
+  label: string;
+  bg: string;
+  text: string;
+  border: string;
+} {
+  switch (nodeType) {
+    case 'entry':
+      return {
+        label: 'Giriş Noktası',
+        bg: 'var(--sem-good-bg)',
+        text: 'var(--sem-good-text)',
+        border: 'var(--sem-good-border)',
+      };
+    case 'decision':
+      return {
+        label: 'Karar / Koşul',
+        bg: 'var(--sem-warn-bg)',
+        text: 'var(--sem-warn-text)',
+        border: 'var(--sem-warn-border)',
+      };
+    case 'loop':
+      return {
+        label: 'Döngü Bloğu',
+        bg: 'var(--sem-loop-bg)',
+        text: 'var(--sem-loop-text)',
+        border: 'var(--sem-loop-border)',
+      };
+    case 'return':
+      return {
+        label: 'Return İfadesi',
+        bg: 'var(--sem-danger-bg)',
+        text: 'var(--sem-danger-text)',
+        border: 'var(--sem-danger-border)',
+      };
+    case 'exit':
+      return {
+        label: 'Çıkış Noktası',
+        bg: 'var(--sem-neutral-bg)',
+        text: 'var(--sem-neutral-text)',
+        border: 'var(--sem-neutral-border)',
+      };
+    case 'ast':
+      return {
+        label: 'AST Düğümü',
+        bg: 'var(--accent-soft-bg)',
+        text: 'var(--accent-text)',
+        border: 'var(--accent-border)',
+      };
+    default:
+      return {
+        label: 'İşlem Bloğu',
+        bg: 'var(--accent-soft-bg)',
+        text: 'var(--accent-text)',
+        border: 'var(--accent-border)',
+      };
+  }
+}
+
 export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   selectedNodeId,
   graphData,
   onSelectNodeById,
   onClose,
 }) => {
+  useEffect(() => {
+    if (!selectedNodeId) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedNodeId, onClose]);
+
   if (!selectedNodeId) return null;
 
   const node = graphData.nodes.find((n) => n.id === selectedNodeId);
   if (!node) return null;
 
   const nodeData = node.data as GraphNodeData;
+  const typeMeta = getNodeTypeMeta(nodeData.nodeType);
 
-  // Inbound edges (Gelen kenarlar)
   const inboundEdges = graphData.edges.filter((e) => e.target === selectedNodeId);
-
-  // Outbound edges (Giden kenarlar)
   const outboundEdges = graphData.edges.filter((e) => e.source === selectedNodeId);
 
+  const getNodeShortLabel = (id: string) => {
+    const found = graphData.nodes.find((n) => n.id === id);
+    if (!found) return id;
+    return found.data.label || id;
+  };
+
+  const getBranchStyle = (branchType?: string): React.CSSProperties => {
+    if (branchType === 'true') {
+      return { backgroundColor: 'var(--sem-good-bg)', color: 'var(--sem-good-text)' };
+    }
+    if (branchType === 'false') {
+      return { backgroundColor: 'var(--sem-danger-bg)', color: 'var(--sem-danger-text)' };
+    }
+    if (branchType === 'loop') {
+      return { backgroundColor: 'var(--sem-loop-bg)', color: 'var(--sem-loop-text)' };
+    }
+    return { color: 'var(--text-muted)' };
+  };
+
   return (
-    <div className="absolute bottom-4 left-84 z-20 w-96 rounded-xl border border-slate-700/80 bg-slate-900/95 p-4 shadow-2xl backdrop-blur-md select-none max-h-[80vh] overflow-y-auto">
+    <div
+      role="region"
+      aria-labelledby="inspector-panel-title"
+      style={{ boxShadow: 'var(--shadow-floating)' }}
+      className="absolute bottom-3 left-14 z-20 w-[336px] max-w-[calc(100%-4.5rem)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-overlay)] p-3.5 backdrop-blur-md select-none max-h-[60%] overflow-y-auto modal-enter"
+    >
       {/* Header */}
-      <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30">
-            <Info className="h-4 w-4" />
-          </div>
-          <div>
-            <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-              Düğüm Denetçisi (Inspector)
-            </h3>
-            <span className="font-mono text-[10px] text-slate-400">ID: {node.id}</span>
+      <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border-subtle)]">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            style={{
+              backgroundColor: 'var(--accent-soft-bg)',
+              color: 'var(--accent-text)',
+              borderColor: 'var(--accent-border)',
+            }}
+            className="flex h-6 w-6 items-center justify-center rounded-lg border shrink-0"
+          >
+            <ScanSearch className="h-3.5 w-3.5" />
+          </span>
+          <div className="min-w-0">
+            <h2 id="inspector-panel-title" className="text-xs font-semibold text-[var(--text-primary)]">
+              Düğüm Denetçisi
+            </h2>
+            <span className="font-mono text-[10px] text-[var(--text-muted)] truncate block">
+              {node.id}
+            </span>
           </div>
         </div>
 
         <button
+          type="button"
           onClick={onClose}
-          className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+          aria-label="Denetçiyi kapat"
+          title="Kapat (Esc)"
+          className={`p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] ${btnBase}`}
         >
-          <X className="h-4 w-4" />
+          <X className="h-3.5 w-3.5" />
         </button>
       </div>
 
-      {/* Body details */}
-      <div className="mt-3 space-y-3 text-xs">
-        {/* Node Type & Lines */}
-        <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-lg bg-slate-950 p-2 border border-slate-800">
-            <span className="text-[10px] text-slate-500 uppercase tracking-wider block">
-              Düğüm Tipi
-            </span>
-            <span className="font-semibold text-sky-300 capitalize">
-              {nodeData.nodeType}
-            </span>
-          </div>
-
-          <div className="rounded-lg bg-slate-950 p-2 border border-slate-800">
-            <span className="text-[10px] text-slate-500 uppercase tracking-wider block">
-              Kaynak Satır
-            </span>
-            <span className="font-mono text-slate-200">
-              {nodeData.lineStart === nodeData.lineEnd
-                ? `Satır ${nodeData.lineStart}`
-                : `Satır ${nodeData.lineStart} - ${nodeData.lineEnd}`}
-            </span>
-          </div>
-        </div>
-
-        {/* Code representation */}
-        <div className="rounded-lg bg-slate-950 p-2.5 border border-slate-800">
-          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1 mb-1.5">
-            <Code2 className="h-3 w-3 text-sky-400" /> Kod / İfade
+      {/* Body */}
+      <div className="mt-2.5 space-y-2.5 text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <span
+            style={{
+              backgroundColor: typeMeta.bg,
+              color: typeMeta.text,
+              borderColor: typeMeta.border,
+            }}
+            className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border"
+          >
+            {typeMeta.label}
           </span>
-          <pre className="font-mono text-[11px] text-slate-200 whitespace-pre-wrap break-all bg-slate-900/60 p-2 rounded border border-slate-800 max-h-32 overflow-y-auto">
-            {nodeData.code}
-          </pre>
+          <span className="font-mono text-[11px] text-[var(--text-secondary)] bg-[var(--bg-subtle)] px-2 py-0.5 rounded-md border border-[var(--border-subtle)] tabular-nums">
+            {nodeData.lineStart === nodeData.lineEnd
+              ? `Satır ${nodeData.lineStart}`
+              : `Satır ${nodeData.lineStart}–${nodeData.lineEnd}`}
+          </span>
         </div>
 
-        {/* Condition or AST value if present */}
-        {nodeData.condition && (
-          <div className="rounded-lg bg-amber-950/20 p-2 border border-amber-500/20">
-            <span className="text-[10px] font-semibold text-amber-400 uppercase tracking-wider flex items-center gap-1 mb-1">
-              <GitBranch className="h-3 w-3" /> Koşul
+        {(nodeData.code || nodeData.label) && (
+          <div className="rounded-lg bg-[var(--bg-subtle)] p-2.5 border border-[var(--border-subtle)]">
+            <span className="text-[10px] font-medium text-[var(--text-secondary)] flex items-center gap-1.5 mb-1.5">
+              <Code2 className="h-3 w-3 text-[var(--accent)]" />
+              <span>Kod Parçası</span>
             </span>
-            <span className="font-mono text-[11px] text-amber-200 break-all">
+            <pre className="font-mono text-[11px] text-[var(--text-primary)] whitespace-pre-wrap break-words bg-[var(--bg-surface)] p-2 rounded-md border border-[var(--border-subtle)] max-h-28 overflow-y-auto leading-relaxed select-text">
+              {nodeData.code || nodeData.label}
+            </pre>
+          </div>
+        )}
+
+        {nodeData.condition && (
+          <div
+            style={{
+              backgroundColor: 'var(--sem-warn-bg)',
+              borderColor: 'var(--sem-warn-border)',
+            }}
+            className="rounded-lg p-2.5 border"
+          >
+            <span
+              style={{ color: 'var(--sem-warn-text)' }}
+              className="text-[10px] font-medium flex items-center gap-1.5 mb-1"
+            >
+              <GitBranch className="h-3 w-3" />
+              <span>Koşul İfadesi</span>
+            </span>
+            <span
+              style={{ color: 'var(--sem-warn-text)' }}
+              className="font-mono text-[11px] break-words"
+            >
               {nodeData.condition}
             </span>
           </div>
         )}
 
         {nodeData.astType && (
-          <div className="rounded-lg bg-indigo-950/20 p-2 border border-indigo-500/20">
-            <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider flex items-center gap-1 mb-1">
-              <Layers className="h-3 w-3" /> AST Türü
+          <div
+            style={{
+              backgroundColor: 'var(--accent-soft-bg)',
+              borderColor: 'var(--accent-border)',
+            }}
+            className="rounded-lg p-2.5 border"
+          >
+            <span
+              style={{ color: 'var(--accent-text)' }}
+              className="text-[10px] font-medium flex items-center gap-1.5 mb-1"
+            >
+              <Layers className="h-3 w-3" />
+              <span>AST Türü</span>
             </span>
-            <div className="flex items-center justify-between text-indigo-200 font-mono text-[11px]">
+            <div
+              style={{ color: 'var(--accent-text)' }}
+              className="flex items-center justify-between font-mono text-[11px]"
+            >
               <span>{nodeData.astType}</span>
               {nodeData.astDepth !== undefined && (
-                <span className="text-[10px] text-slate-400">Derinlik: {nodeData.astDepth}</span>
+                <span className="text-[10px] text-[var(--text-secondary)] tabular-nums">
+                  Derinlik: {nodeData.astDepth}
+                </span>
               )}
             </div>
           </div>
         )}
 
-        {/* Inbound Connections (Gelen Kenarlar) */}
-        <div>
-          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-            Gelen Bağlantılar ({inboundEdges.length})
-          </span>
-          {inboundEdges.length === 0 ? (
-            <p className="text-[11px] text-slate-500 italic">Gelen kenar yok (Başlangıç düğümü)</p>
-          ) : (
-            <div className="space-y-1">
-              {inboundEdges.map((edge) => (
-                <button
-                  key={edge.id}
-                  onClick={() => onSelectNodeById(edge.source)}
-                  className="w-full flex items-center justify-between p-1.5 rounded bg-slate-950 hover:bg-slate-800 text-[11px] border border-slate-800 transition-colors text-left"
-                >
-                  <span className="flex items-center gap-1 text-slate-300 font-mono">
-                    <ArrowLeft className="h-3 w-3 text-slate-500" />
-                    {edge.source}
-                  </span>
-                  <span className="text-[10px] text-slate-400">
-                    {edge.data?.branchType || 'normal'}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Outbound Connections (Giden Kenarlar) */}
-        <div>
-          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-            Giden Bağlantılar ({outboundEdges.length})
-          </span>
-          {outboundEdges.length === 0 ? (
-            <p className="text-[11px] text-slate-500 italic">Giden kenar yok (Çıkış terminali)</p>
-          ) : (
-            <div className="space-y-1">
-              {outboundEdges.map((edge) => (
-                <button
-                  key={edge.id}
-                  onClick={() => onSelectNodeById(edge.target)}
-                  className="w-full flex items-center justify-between p-1.5 rounded bg-slate-950 hover:bg-slate-800 text-[11px] border border-slate-800 transition-colors text-left"
-                >
-                  <span className="flex items-center gap-1 text-slate-300 font-mono">
-                    <ArrowRight className="h-3 w-3 text-slate-500" />
-                    {edge.target}
-                  </span>
-                  <span
-                    className={`text-[10px] font-semibold px-1.5 py-0.2 rounded ${
-                      edge.data?.branchType === 'true'
-                        ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/30'
-                        : edge.data?.branchType === 'false'
-                        ? 'bg-rose-950 text-rose-300 border border-rose-500/30'
-                        : edge.data?.branchType === 'loop'
-                        ? 'bg-purple-950 text-purple-300 border border-purple-500/30'
-                        : 'text-slate-400'
-                    }`}
+        {/* Connections */}
+        <div className="grid grid-cols-1 gap-2 pt-0.5">
+          <div>
+            <span className="text-[10px] font-medium text-[var(--text-muted)] block mb-1 tabular-nums">
+              Gelen Bağlantılar ({inboundEdges.length})
+            </span>
+            {inboundEdges.length === 0 ? (
+              <p className="text-[11px] text-[var(--text-muted)] pl-0.5">Yok</p>
+            ) : (
+              <div className="space-y-1">
+                {inboundEdges.map((edge) => (
+                  <button
+                    key={edge.id}
+                    type="button"
+                    onClick={() => onSelectNodeById(edge.source)}
+                    className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[11px] border border-[var(--border-subtle)] text-left ${btnBase}`}
                   >
-                    {edge.data?.branchType || 'normal'}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
+                    <span className="flex items-center gap-1.5 text-[var(--text-primary)] font-mono truncate min-w-0">
+                      <ArrowLeft className="h-3 w-3 text-[var(--text-muted)] shrink-0" />
+                      <span className="truncate">{getNodeShortLabel(edge.source)}</span>
+                    </span>
+                    <span className="text-[10px] text-[var(--text-muted)] shrink-0 font-mono">
+                      {edge.data?.branchType || 'akış'}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <span className="text-[10px] font-medium text-[var(--text-muted)] block mb-1 tabular-nums">
+              Giden Bağlantılar ({outboundEdges.length})
+            </span>
+            {outboundEdges.length === 0 ? (
+              <p className="text-[11px] text-[var(--text-muted)] pl-0.5">Yok</p>
+            ) : (
+              <div className="space-y-1">
+                {outboundEdges.map((edge) => (
+                  <button
+                    key={edge.id}
+                    type="button"
+                    onClick={() => onSelectNodeById(edge.target)}
+                    className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[11px] border border-[var(--border-subtle)] text-left ${btnBase}`}
+                  >
+                    <span className="flex items-center gap-1.5 text-[var(--text-primary)] font-mono truncate min-w-0">
+                      <ArrowRight className="h-3 w-3 text-[var(--text-muted)] shrink-0" />
+                      <span className="truncate">{getNodeShortLabel(edge.target)}</span>
+                    </span>
+                    <span
+                      style={getBranchStyle(edge.data?.branchType)}
+                      className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded shrink-0"
+                    >
+                      {edge.data?.branchType || 'akış'}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

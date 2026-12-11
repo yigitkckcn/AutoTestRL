@@ -1,56 +1,68 @@
 import React from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
-import { PlayCircle, ShieldCheck } from 'lucide-react';
+import { Play } from 'lucide-react';
 import type { GraphNodeData } from '../../types';
 
-export const EntryNode: React.FC<NodeProps> = ({ data, selected }) => {
+export const EntryNode: React.FC<NodeProps> = ({
+  data,
+  selected,
+  sourcePosition = Position.Bottom,
+}) => {
   const nodeData = data as unknown as GraphNodeData;
+  const displaySignature = (nodeData.code || nodeData.label || '')
+    .replace(/^Entry:\s*/i, '')
+    .trim();
 
   return (
     <div
-      className={`group relative min-w-[260px] max-w-[320px] rounded-xl border bg-slate-900/95 p-3.5 shadow-xl backdrop-blur-md transition-all duration-200 ${
-        selected
-          ? 'border-emerald-400 ring-2 ring-emerald-400/50 shadow-emerald-500/20'
-          : 'border-emerald-500/60 hover:border-emerald-400/90 hover:shadow-emerald-500/10'
-      }`}
+      style={{
+        backgroundColor: 'var(--bg-surface)',
+        borderColor: selected ? 'var(--sem-good)' : 'var(--border-subtle)',
+        boxShadow: selected
+          ? '0 0 0 3px var(--sem-good-bg), var(--shadow-node)'
+          : 'var(--shadow-node)',
+      }}
+      className="relative w-[256px] rounded-xl border transition-all duration-150 overflow-hidden"
     >
-      {/* Glow highlight */}
-      <div className="absolute -inset-0.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 opacity-15 blur group-hover:opacity-30 transition duration-300" />
+      <div className="h-[3px] w-full" style={{ backgroundColor: 'var(--sem-good)' }} />
 
-      <div className="relative">
-        <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-              <PlayCircle className="h-4 w-4" />
-            </div>
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                Giriş Noktası
-              </span>
-              <h4 className="text-xs font-semibold text-slate-100 truncate max-w-[180px]">
-                {nodeData.label}
-              </h4>
-            </div>
+      <div className="px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              style={{
+                backgroundColor: 'var(--sem-good-bg)',
+                color: 'var(--sem-good-text)',
+              }}
+              className="flex h-5 w-5 items-center justify-center rounded-md shrink-0"
+            >
+              <Play className="h-3 w-3 fill-current" />
+            </span>
+            <span
+              style={{ color: 'var(--sem-good-text)' }}
+              className="text-[10px] font-semibold uppercase tracking-wider"
+            >
+              Giriş
+            </span>
           </div>
-          <span className="flex items-center gap-1 rounded bg-slate-800/80 px-1.5 py-0.5 text-[10px] font-mono text-emerald-300 border border-slate-700">
-            <ShieldCheck className="h-3 w-3 text-emerald-400" />
-            Satır {nodeData.lineStart}
+          <span className="font-mono text-[10px] text-[var(--text-muted)] bg-[var(--bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] tabular-nums shrink-0">
+            L{nodeData.lineStart}
           </span>
         </div>
 
-        {nodeData.condition && (
-          <div className="mt-2.5 rounded-md bg-slate-950/80 p-2 border border-slate-800">
-            <p className="font-mono text-[11px] text-slate-300 break-all leading-relaxed">
-              {nodeData.condition}
-            </p>
-          </div>
-        )}
+        <p
+          className="mt-2 font-mono text-[11.5px] font-medium text-[var(--text-primary)] truncate bg-[var(--bg-subtle)] px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)]"
+          title={displaySignature}
+        >
+          {displaySignature}
+        </p>
       </div>
 
       <Handle
         type="source"
-        position={Position.Bottom}
-        className="!h-3 !w-3 !bg-emerald-400 !border-2 !border-slate-900 transition-transform hover:scale-125"
+        position={sourcePosition}
+        style={{ backgroundColor: 'var(--sem-good)', borderColor: 'var(--bg-surface)' }}
+        className="!h-2.5 !w-2.5 !border-2"
       />
     </div>
   );

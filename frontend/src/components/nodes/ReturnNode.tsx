@@ -1,71 +1,119 @@
 import React from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
-import { LogOut, CheckCircle2, CornerDownRight } from 'lucide-react';
+import { CornerDownLeft, CheckCircle2 } from 'lucide-react';
 import type { GraphNodeData } from '../../types';
 
-export const ReturnNode: React.FC<NodeProps> = ({ data, selected }) => {
+export const ReturnNode: React.FC<NodeProps> = ({
+  data,
+  selected,
+  sourcePosition = Position.Bottom,
+  targetPosition = Position.Top,
+}) => {
   const nodeData = data as unknown as GraphNodeData;
   const isExit = nodeData.isExit || nodeData.nodeType === 'exit';
+  const expression = (nodeData.condition || nodeData.code || nodeData.label || '').trim();
+
+  if (isExit) {
+    return (
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: selected ? 'var(--sem-neutral)' : 'var(--border-subtle)',
+          boxShadow: selected
+            ? '0 0 0 3px var(--sem-neutral-bg), var(--shadow-node)'
+            : 'var(--shadow-node)',
+        }}
+        className="relative w-[208px] rounded-xl border transition-all duration-150 overflow-hidden"
+      >
+        <Handle
+          type="target"
+          position={targetPosition}
+          style={{ backgroundColor: 'var(--sem-neutral)', borderColor: 'var(--bg-surface)' }}
+          className="!h-2.5 !w-2.5 !border-2"
+        />
+        <div className="h-[3px] w-full" style={{ backgroundColor: 'var(--sem-neutral)' }} />
+        <div className="px-3 py-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              style={{
+                backgroundColor: 'var(--sem-neutral-bg)',
+                color: 'var(--sem-neutral-text)',
+              }}
+              className="flex h-5 w-5 items-center justify-center rounded-md shrink-0"
+            >
+              <CheckCircle2 className="h-3 w-3" />
+            </span>
+            <span className="text-xs font-medium text-[var(--text-primary)] truncate">
+              {nodeData.label || 'Çıkış'}
+            </span>
+          </div>
+          <span className="font-mono text-[10px] text-[var(--text-muted)] bg-[var(--bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] tabular-nums shrink-0">
+            L{nodeData.lineStart}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
-      className={`group relative min-w-[240px] max-w-[300px] rounded-xl border bg-slate-900/95 p-3.5 shadow-xl backdrop-blur-md transition-all duration-200 ${
-        selected
-          ? 'border-rose-400 ring-2 ring-rose-400/50 shadow-rose-500/20'
-          : isExit
-          ? 'border-slate-700 hover:border-slate-500'
-          : 'border-rose-500/60 hover:border-rose-400/90 hover:shadow-rose-500/10'
-      }`}
+      style={{
+        backgroundColor: 'var(--bg-surface)',
+        borderColor: selected ? 'var(--sem-danger)' : 'var(--border-subtle)',
+        boxShadow: selected
+          ? '0 0 0 3px var(--sem-danger-bg), var(--shadow-node)'
+          : 'var(--shadow-node)',
+      }}
+      className="relative w-[244px] rounded-xl border transition-all duration-150 overflow-hidden"
     >
       <Handle
         type="target"
-        position={Position.Top}
-        className="!h-3 !w-3 !bg-rose-400 !border-2 !border-slate-900"
+        position={targetPosition}
+        style={{ backgroundColor: 'var(--sem-danger)', borderColor: 'var(--bg-surface)' }}
+        className="!h-2.5 !w-2.5 !border-2"
       />
 
-      <div
-        className={`absolute -inset-0.5 rounded-xl bg-gradient-to-r opacity-15 blur group-hover:opacity-30 transition duration-300 ${
-          isExit ? 'from-slate-500 to-zinc-500' : 'from-rose-500 to-pink-500'
-        }`}
-      />
+      <div className="h-[3px] w-full" style={{ backgroundColor: 'var(--sem-danger)' }} />
 
-      <div className="relative">
-        <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-          <div className="flex items-center gap-2">
-            <div
-              className={`flex h-7 w-7 items-center justify-center rounded-lg border ${
-                isExit
-                  ? 'bg-slate-700/30 text-slate-300 border-slate-600'
-                  : 'bg-rose-500/20 text-rose-400 border-rose-500/30'
-              }`}
+      <div className="px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              style={{
+                backgroundColor: 'var(--sem-danger-bg)',
+                color: 'var(--sem-danger-text)',
+              }}
+              className="flex h-5 w-5 items-center justify-center rounded-md shrink-0"
             >
-              {isExit ? <CheckCircle2 className="h-4 w-4" /> : <LogOut className="h-4 w-4" />}
-            </div>
-            <div>
-              <span
-                className={`text-[10px] font-bold uppercase tracking-wider ${
-                  isExit ? 'text-slate-400' : 'text-rose-400'
-                }`}
-              >
-                {isExit ? 'Program Çıkışı (Exit)' : 'Dönüş İfadesi (Return)'}
-              </span>
-              <h4 className="text-xs font-semibold text-slate-100 truncate max-w-[160px]">
-                {nodeData.label}
-              </h4>
-            </div>
+              <CornerDownLeft className="h-3 w-3" />
+            </span>
+            <span
+              style={{ color: 'var(--sem-danger-text)' }}
+              className="text-[10px] font-semibold uppercase tracking-wider"
+            >
+              Return
+            </span>
           </div>
-          <span className="rounded bg-slate-800/80 px-1.5 py-0.5 text-[10px] font-mono text-rose-300 border border-slate-700">
-            Satır {nodeData.lineStart}
+          <span className="font-mono text-[10px] text-[var(--text-muted)] bg-[var(--bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] tabular-nums shrink-0">
+            L{nodeData.lineStart}
           </span>
         </div>
 
-        <div className="mt-2.5 rounded-md bg-slate-950/80 p-2 border border-slate-800 flex items-center gap-2">
-          <CornerDownRight className="h-3.5 w-3.5 text-rose-400 shrink-0" />
-          <p className="font-mono text-[11px] text-slate-200 truncate">
-            {nodeData.condition || nodeData.code}
-          </p>
-        </div>
+        <p
+          style={{ borderColor: 'var(--sem-danger-border)' }}
+          className="mt-2 font-mono text-[11.5px] text-[var(--text-primary)] truncate bg-[var(--bg-subtle)] px-2.5 py-1.5 rounded-lg border"
+          title={expression}
+        >
+          {expression}
+        </p>
       </div>
+
+      <Handle
+        type="source"
+        position={sourcePosition}
+        style={{ backgroundColor: 'var(--sem-danger)', borderColor: 'var(--bg-surface)' }}
+        className="!h-2.5 !w-2.5 !border-2"
+      />
     </div>
   );
 };

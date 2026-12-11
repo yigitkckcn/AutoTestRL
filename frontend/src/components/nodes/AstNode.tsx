@@ -1,71 +1,89 @@
 import React from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
-import { Layers, Binary, Box, FileCode, CheckSquare } from 'lucide-react';
 import type { GraphNodeData } from '../../types';
 
-export const AstNode: React.FC<NodeProps> = ({ data, selected }) => {
+function getAstTokens(astType: string) {
+  if (astType === 'FunctionDef' || astType === 'AsyncFunctionDef' || astType === 'Module') {
+    return { color: 'var(--sem-good)', text: 'var(--sem-good-text)' };
+  }
+  if (astType === 'If' || astType === 'Elif' || astType === 'Compare') {
+    return { color: 'var(--sem-warn)', text: 'var(--sem-warn-text)' };
+  }
+  if (astType === 'For' || astType === 'While') {
+    return { color: 'var(--sem-loop)', text: 'var(--sem-loop-text)' };
+  }
+  if (astType === 'Return' || astType === 'Raise') {
+    return { color: 'var(--sem-danger)', text: 'var(--sem-danger-text)' };
+  }
+  return { color: 'var(--accent)', text: 'var(--accent-text)' };
+}
+
+export const AstNode: React.FC<NodeProps> = ({
+  data,
+  selected,
+  sourcePosition = Position.Bottom,
+  targetPosition = Position.Top,
+}) => {
   const nodeData = data as unknown as GraphNodeData;
   const astType = nodeData.astType || 'AST';
-
-  // Choose icon and color badge based on AST type
-  let badgeColor = 'bg-sky-500/20 text-sky-400 border-sky-500/30';
-  let IconComponent = Box;
-
-  if (astType === 'FunctionDef') {
-    badgeColor = 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
-    IconComponent = FileCode;
-  } else if (astType === 'If' || astType === 'Elif') {
-    badgeColor = 'bg-amber-500/20 text-amber-400 border-amber-500/30';
-    IconComponent = Binary;
-  } else if (astType === 'For' || astType === 'While') {
-    badgeColor = 'bg-purple-500/20 text-purple-400 border-purple-500/30';
-    IconComponent = Layers;
-  } else if (astType === 'Return') {
-    badgeColor = 'bg-rose-500/20 text-rose-400 border-rose-500/30';
-    IconComponent = CheckSquare;
-  }
+  const tokens = getAstTokens(astType);
+  const preview = (nodeData.code || nodeData.astValue || nodeData.label || '').split('\n')[0].trim();
 
   return (
     <div
-      className={`group relative min-w-[220px] max-w-[280px] rounded-xl border bg-slate-900/95 p-3 shadow-xl backdrop-blur-md transition-all duration-200 ${
-        selected
-          ? 'border-indigo-400 ring-2 ring-indigo-400/50 shadow-indigo-500/20'
-          : 'border-slate-800 hover:border-slate-600 hover:shadow-slate-800/40'
-      }`}
+      style={{
+        backgroundColor: 'var(--bg-surface)',
+        borderColor: selected ? 'var(--accent)' : 'var(--border-subtle)',
+        boxShadow: selected
+          ? '0 0 0 3px var(--accent-soft-bg), var(--shadow-node)'
+          : 'var(--shadow-node)',
+      }}
+      className="relative w-[216px] rounded-xl border transition-all duration-150 overflow-hidden"
     >
       <Handle
         type="target"
-        position={Position.Top}
-        className="!h-2.5 !w-2.5 !bg-indigo-400 !border-2 !border-slate-900"
+        position={targetPosition}
+        style={{ backgroundColor: 'var(--accent)', borderColor: 'var(--bg-surface)' }}
+        className="!h-2 !w-2 !border-2"
       />
 
-      <div className="flex items-center justify-between pb-1.5 border-b border-slate-800">
-        <div className="flex items-center gap-1.5">
-          <div className={`flex h-6 w-6 items-center justify-center rounded-md border ${badgeColor}`}>
-            <IconComponent className="h-3.5 w-3.5" />
+      <div className="h-[3px] w-full" style={{ backgroundColor: tokens.color }} />
+
+      <div className="px-2.5 py-2">
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              className="h-2 w-2 rounded-full shrink-0"
+              style={{ backgroundColor: tokens.color }}
+            />
+            <span
+              style={{ color: tokens.text }}
+              className="text-[11px] font-semibold truncate"
+            >
+              {astType}
+            </span>
           </div>
-          <span className="text-xs font-semibold text-slate-100">{astType}</span>
+          <div className="flex items-center gap-1 shrink-0 font-mono text-[10px] text-[var(--text-muted)] tabular-nums">
+            {nodeData.astDepth !== undefined && <span>d{nodeData.astDepth}</span>}
+            <span className="bg-[var(--bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)]">
+              L{nodeData.lineStart}
+            </span>
+          </div>
         </div>
-        <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-400">
-          L{nodeData.lineStart}
-        </span>
-      </div>
 
-      <div className="mt-2 rounded bg-slate-950/80 p-1.5 font-mono text-[11px] text-slate-300 truncate border border-slate-800/60">
-        {nodeData.astValue || nodeData.code}
+        <p
+          className="mt-1.5 font-mono text-[11px] text-[var(--text-primary)] truncate bg-[var(--bg-subtle)] px-2 py-1 rounded-md border border-[var(--border-subtle)]"
+          title={preview || nodeData.label}
+        >
+          {preview || nodeData.label}
+        </p>
       </div>
-
-      {nodeData.astDepth !== undefined && (
-        <div className="mt-1.5 flex items-center justify-between text-[9px] text-slate-500">
-          <span>AST Düğümü</span>
-          <span className="font-mono">Derinlik: {nodeData.astDepth}</span>
-        </div>
-      )}
 
       <Handle
         type="source"
-        position={Position.Bottom}
-        className="!h-2.5 !w-2.5 !bg-indigo-400 !border-2 !border-slate-900 transition-transform hover:scale-125"
+        position={sourcePosition}
+        style={{ backgroundColor: 'var(--accent)', borderColor: 'var(--bg-surface)' }}
+        className="!h-2 !w-2 !border-2"
       />
     </div>
   );

@@ -1,15 +1,13 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Search,
-  Code,
-  Sparkles,
+  Code2,
   Play,
   RotateCcw,
   BookOpen,
-  Filter,
-  CheckCircle2,
   AlertCircle,
-  HelpCircle,
+  X,
+  Inbox,
 } from 'lucide-react';
 import type { Task } from '../types';
 
@@ -64,7 +62,7 @@ const CODE_PRESETS = [
     return True`,
   },
   {
-    name: 'Özyinelemeli Faktöriyel (Factorial)',
+    name: 'Faktöriyel Hesaplama (Factorial)',
     code: `def factorial(n: int) -> int:
     if n < 0:
         raise ValueError("Negatif değer verilemez")
@@ -76,6 +74,14 @@ const CODE_PRESETS = [
     return result`,
   },
 ];
+
+const btnBase = 'active:scale-[0.98] transition-colors duration-150 focus-ring';
+
+function getDifficultyColor(diff: string): { dot: string; text: string } {
+  if (diff === 'Kolay') return { dot: 'var(--sem-good)', text: 'var(--sem-good-text)' };
+  if (diff === 'Orta') return { dot: 'var(--sem-warn)', text: 'var(--sem-warn-text)' };
+  return { dot: 'var(--sem-danger)', text: 'var(--sem-danger-text)' };
+}
 
 export const Sidebar: React.FC<SidebarProps> = ({
   tasks,
@@ -91,13 +97,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState<string>('Tümü');
+  const [selectedPresetIdx, setSelectedPresetIdx] = useState<string>('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (isCustomMode) onModeSwitch(false);
+        setTimeout(() => searchInputRef.current?.focus(), 0);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isCustomMode, onModeSwitch]);
 
   const filteredTasks = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
     return tasks.filter((task) => {
       const matchesSearch =
-        task.entry_point.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        task.task_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        task.docstring.toLowerCase().includes(searchQuery.toLowerCase());
+        !query ||
+        task.entry_point.toLowerCase().includes(query) ||
+        task.task_id.toLowerCase().includes(query) ||
+        task.docstring.toLowerCase().includes(query);
 
       const matchesDifficulty =
         difficultyFilter === 'Tümü' || task.difficulty === difficultyFilter;
@@ -106,132 +128,208 @@ export const Sidebar: React.FC<SidebarProps> = ({
     });
   }, [tasks, searchQuery, difficultyFilter]);
 
+  const handlePresetChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const val = e.target.value;
+    setSelectedPresetIdx(val);
+    if (val !== '') {
+      const preset = CODE_PRESETS[Number(val)];
+      if (preset) {
+        onCustomCodeChange(preset.code);
+      }
+    }
+  };
+
+  const handleTextareaKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && customCode.trim() && !isAnalyzing) {
+      e.preventDefault();
+      onAnalyzeCustomCode();
+    }
+  };
+
+  const customLineCount = customCode ? customCode.split('\n').length : 0;
+
   return (
-    <aside className="w-80 border-r border-slate-800 bg-slate-950 flex flex-col shrink-0 h-full select-none">
-      {/* Navigation Tabs */}
-      <div className="p-3 border-b border-slate-800 bg-slate-900/40">
-        <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-900 p-1 border border-slate-800">
+    <aside
+      aria-label="Görev ve Kod Seçimi"
+      className="w-[272px] border-r border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex flex-col shrink-0 h-full select-none"
+    >
+      {/* Top Source Switcher */}
+      <div className="p-2.5 border-b border-[var(--border-subtle)]">
+        <div
+          role="tablist"
+          aria-label="Kaynak modu"
+          className="grid grid-cols-2 gap-1 rounded-lg bg-[var(--bg-subtle)] p-0.5 border border-[var(--border-subtle)]"
+        >
           <button
+            type="button"
+            role="tab"
+            aria-selected={!isCustomMode}
             onClick={() => onModeSwitch(false)}
-            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-xs font-medium transition-all ${
+            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-xs font-medium ${btnBase} ${
               !isCustomMode
-                ? 'bg-slate-800 text-sky-400 shadow'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] shadow-xs border border-[var(--accent-border)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
             }`}
           >
-            <BookOpen className="h-3.5 w-3.5" />
-            HumanEval ({tasks.length})
+            <BookOpen className="h-3.5 w-3.5 shrink-0" />
+            <span>HumanEval</span>
+            <span className="text-[10px] font-mono opacity-75 tabular-nums">
+              {tasks.length}
+            </span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={isCustomMode}
             onClick={() => onModeSwitch(true)}
-            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-xs font-medium transition-all ${
+            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-xs font-medium ${btnBase} ${
               isCustomMode
-                ? 'bg-slate-800 text-sky-400 shadow'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] shadow-xs border border-[var(--accent-border)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
             }`}
           >
-            <Code className="h-3.5 w-3.5" />
-            Özel Python Kodu
+            <Code2 className="h-3.5 w-3.5 shrink-0" />
+            <span>Özel Kod</span>
           </button>
         </div>
       </div>
 
       {!isCustomMode ? (
-        // HumanEval Explorer
-        <div className="flex flex-col flex-1 overflow-hidden">
+        <div className="flex flex-col flex-1 min-h-0">
           {/* Search & Filter */}
-          <div className="p-3 border-b border-slate-800/80 space-y-2">
+          <div className="p-2.5 border-b border-[var(--border-subtle)] space-y-2">
             <div className="relative">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500" />
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--text-muted)] pointer-events-none" />
               <input
+                ref={searchInputRef}
                 type="text"
+                aria-label="Fonksiyon veya görev ara"
                 placeholder="Görev veya fonksiyon ara..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-lg bg-slate-900 border border-slate-800 pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                className="w-full rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] pl-8 pr-11 py-1.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] transition-colors duration-150 focus:border-[var(--accent-border)] focus-ring"
               />
-              {searchQuery && (
+              {searchQuery ? (
                 <button
+                  type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-2.5 text-slate-500 hover:text-slate-300 text-xs"
+                  aria-label="Aramayı temizle"
+                  className={`absolute right-1.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] h-6 w-6 flex items-center justify-center rounded ${btnBase}`}
                 >
-                  ✕
+                  <X className="h-3.5 w-3.5" />
                 </button>
+              ) : (
+                <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-[var(--text-muted)] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] rounded">
+                  ⌘K
+                </kbd>
               )}
             </div>
 
-            <div className="flex items-center justify-between text-xs">
-              <span className="flex items-center gap-1 text-[11px] text-slate-400">
-                <Filter className="h-3 w-3" /> Zorluk:
+            <div className="grid grid-cols-4 gap-0.5 rounded-lg bg-[var(--bg-subtle)] p-0.5 border border-[var(--border-subtle)]">
+              {(['Tümü', 'Kolay', 'Orta', 'Zor'] as const).map((diff) => (
+                <button
+                  key={diff}
+                  type="button"
+                  aria-pressed={difficultyFilter === diff}
+                  onClick={() => setDifficultyFilter(diff)}
+                  className={`py-1 rounded-md text-[11px] font-medium ${btnBase} ${
+                    difficultyFilter === diff
+                      ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] shadow-xs border border-[var(--accent-border)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
+                  }`}
+                >
+                  {diff}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between text-[10.5px] text-[var(--text-muted)] px-0.5 tabular-nums">
+              <span>
+                {filteredTasks.length === tasks.length
+                  ? `${tasks.length} problem`
+                  : `${filteredTasks.length} / ${tasks.length} eşleşme`}
               </span>
-              <div className="flex items-center gap-1">
-                {(['Tümü', 'Kolay', 'Orta', 'Zor'] as const).map((diff) => (
-                  <button
-                    key={diff}
-                    onClick={() => setDifficultyFilter(diff)}
-                    className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
-                      difficultyFilter === diff
-                        ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                        : 'bg-slate-900 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {diff}
-                  </button>
-                ))}
-              </div>
+              {(searchQuery || difficultyFilter !== 'Tümü') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setDifficultyFilter('Tümü');
+                  }}
+                  className="text-[var(--accent-text)] hover:underline font-medium"
+                >
+                  Sıfırla
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Task List */}
-          <div className="flex-1 overflow-y-auto p-2 space-y-1">
+          {/* Crisp Flat Task List */}
+          <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-subtle)]">
             {filteredTasks.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500">
-                Arama kriterine uygun görev bulunamadı.
+              <div className="flex flex-col items-center justify-center py-14 px-5 text-center">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] mb-3">
+                  <Inbox className="h-4 w-4 text-[var(--text-muted)]" />
+                </div>
+                <p className="text-xs font-medium text-[var(--text-primary)]">
+                  Eşleşen görev bulunamadı
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)] mt-1 leading-relaxed">
+                  Farklı bir anahtar kelime veya zorluk seviyesi deneyin.
+                </p>
               </div>
             ) : (
               filteredTasks.map((task) => {
                 const isSelected = activeTask?.task_id === task.task_id;
+                const taskNum = task.task_id.split('/')[1] ?? task.task_id;
+                const cleanDoc = task.docstring
+                  ? task.docstring.trim().replace(/\s+/g, ' ')
+                  : 'Açıklama bulunmuyor';
+                const diffColors = getDifficultyColor(task.difficulty);
+
                 return (
                   <button
                     key={task.task_id}
+                    type="button"
                     onClick={() => onSelectTask(task)}
-                    className={`w-full text-left p-2.5 rounded-lg border transition-all flex flex-col gap-1.5 ${
-                      isSelected
-                        ? 'bg-sky-950/40 border-sky-500/60 shadow-md shadow-sky-950/30 ring-1 ring-sky-500/30'
-                        : 'bg-slate-900/50 border-slate-800/80 hover:bg-slate-900 hover:border-slate-700'
+                    style={{
+                      borderLeftColor: isSelected ? 'var(--accent)' : 'transparent',
+                      backgroundColor: isSelected ? 'var(--bg-active)' : undefined,
+                    }}
+                    className={`w-full text-left px-3 py-2.5 border-l-2 flex flex-col gap-1 transition-colors duration-100 focus-ring ${
+                      isSelected ? '' : 'hover:bg-[var(--bg-hover)]/60'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-semibold text-slate-100 flex items-center gap-1.5 truncate">
-                        {isSelected && (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-sky-400 shrink-0" />
-                        )}
-                        {task.entry_point}
-                      </span>
-                      <span className="font-mono text-[10px] text-slate-500 shrink-0">
-                        {task.task_id}
-                      </span>
-                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className="font-mono text-[10px] tabular-nums shrink-0"
+                          style={{
+                            color: isSelected ? 'var(--accent-text)' : 'var(--text-muted)',
+                          }}
+                        >
+                          #{taskNum.padStart(2, '0')}
+                        </span>
+                        <span className="font-mono text-[12px] font-medium truncate text-[var(--text-primary)]">
+                          {task.entry_point}
+                        </span>
+                      </div>
 
-                    <div className="flex items-center justify-between text-[10px]">
                       <span
-                        className={`px-1.5 py-0.2 rounded font-medium ${
-                          task.difficulty === 'Kolay'
-                            ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/30'
-                            : task.difficulty === 'Orta'
-                            ? 'bg-amber-950 text-amber-300 border border-amber-500/30'
-                            : 'bg-rose-950 text-rose-300 border border-rose-500/30'
-                        }`}
+                        className="inline-flex items-center gap-1 text-[10px] font-medium shrink-0"
+                        style={{ color: diffColors.text }}
                       >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: diffColors.dot }}
+                        />
                         {task.difficulty}
                       </span>
-
-                      <div className="flex items-center gap-2 text-slate-400 font-mono">
-                        <span>V(G): {task.complexity}</span>
-                        <span>•</span>
-                        <span>{task.loc} satır</span>
-                      </div>
                     </div>
+
+                    <p className="text-[11px] text-[var(--text-secondary)] truncate pl-0.5 leading-snug">
+                      {cleanDoc}
+                    </p>
                   </button>
                 );
               })
@@ -239,78 +337,107 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
       ) : (
-        // Custom Code Editor
-        <div className="flex flex-col flex-1 overflow-hidden p-3 space-y-3">
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-semibold text-slate-200 flex items-center gap-1">
-                <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                Hazır Şablonlar (Presets)
-              </span>
-            </div>
-            <div className="grid grid-cols-1 gap-1">
+        /* Custom Code Tab */
+        <div className="flex flex-col flex-1 min-h-0 p-3 space-y-3">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="preset-select"
+              className="block text-[11px] font-medium text-[var(--text-secondary)]"
+            >
+              Hazır Şablon
+            </label>
+            <select
+              id="preset-select"
+              value={selectedPresetIdx}
+              onChange={handlePresetChange}
+              className="w-full rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] transition-colors duration-150 focus-ring"
+            >
+              <option value="">Şablon seçiniz...</option>
               {CODE_PRESETS.map((preset, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => onCustomCodeChange(preset.code)}
-                  className="w-full text-left px-2 py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-slate-300 truncate transition-colors"
-                >
+                <option key={idx} value={idx}>
                   {preset.name}
-                </button>
+                </option>
               ))}
-            </div>
+            </select>
           </div>
 
           <div className="flex-1 flex flex-col min-h-0">
-            <div className="flex items-center justify-between mb-1 text-xs text-slate-400">
-              <span>Python Kaynak Kodu:</span>
-              <button
-                onClick={() => onCustomCodeChange('')}
-                className="text-[10px] text-slate-500 hover:text-slate-300 flex items-center gap-1"
+            <div className="flex items-center justify-between mb-1.5">
+              <label
+                htmlFor="custom-code-editor"
+                className="text-[11px] font-medium text-[var(--text-secondary)] flex items-center gap-1.5"
               >
-                <RotateCcw className="h-2.5 w-2.5" /> Temizle
+                <span>Python Kodu</span>
+                <span className="font-mono text-[10px] text-[var(--text-muted)] tabular-nums">
+                  ({customLineCount} satır)
+                </span>
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  onCustomCodeChange('');
+                  setSelectedPresetIdx('');
+                }}
+                className={`text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1 px-1.5 py-0.5 rounded ${btnBase}`}
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Temizle</span>
               </button>
             </div>
             <textarea
+              id="custom-code-editor"
               value={customCode}
-              onChange={(e) => onCustomCodeChange(e.target.value)}
-              placeholder="Python fonksiyon kodunu buraya yapıştırın veya yazın..."
-              className="flex-1 w-full rounded-lg bg-slate-900 border border-slate-800 p-2.5 font-mono text-xs text-slate-200 placeholder-slate-600 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 resize-none overflow-y-auto leading-relaxed"
+              onChange={(e) => {
+                onCustomCodeChange(e.target.value);
+                if (selectedPresetIdx) setSelectedPresetIdx('');
+              }}
+              onKeyDown={handleTextareaKeyDown}
+              placeholder="def ornek(x): ..."
+              className="flex-1 w-full rounded-lg bg-[var(--bg-code)] border border-[var(--border-subtle)] p-2.5 font-mono text-[11.5px] text-[var(--text-primary)] placeholder-[var(--text-muted)] resize-none overflow-y-auto leading-relaxed transition-colors duration-150 focus:border-[var(--accent-border)] focus-ring"
               spellCheck={false}
             />
           </div>
 
           {errorMessage && (
-            <div className="rounded-lg bg-rose-950/50 border border-rose-500/40 p-2.5 flex items-start gap-2 text-rose-300 text-xs">
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
-              <div className="leading-tight break-all">{errorMessage}</div>
+            <div
+              role="alert"
+              style={{
+                backgroundColor: 'var(--sem-danger-bg)',
+                borderColor: 'var(--sem-danger-border)',
+                color: 'var(--sem-danger-text)',
+              }}
+              className="rounded-lg border p-2.5 flex items-start gap-2 text-xs"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <div className="leading-snug break-words">{errorMessage}</div>
             </div>
           )}
 
           <button
+            type="button"
             onClick={onAnalyzeCustomCode}
             disabled={isAnalyzing || !customCode.trim()}
-            className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-semibold text-xs shadow-lg shadow-sky-600/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all"
+            style={{
+              backgroundColor: 'var(--accent)',
+              color: 'var(--text-on-accent)',
+            }}
+            className={`w-full py-2 px-3 rounded-lg hover:opacity-92 font-semibold text-xs disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-xs ${btnBase}`}
           >
             {isAnalyzing ? (
               <>
-                <div className="h-3.5 w-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Grafik Çıkarılıyor...
+                <div className="h-3.5 w-3.5 border-2 border-current/30 border-t-current rounded-full animate-spin" />
+                <span>Analiz Ediliyor...</span>
               </>
             ) : (
               <>
                 <Play className="h-3.5 w-3.5 fill-current" />
-                Grafiği Oluştur / Güncelle
+                <span>Grafiği Oluştur</span>
+                <kbd className="ml-1 rounded bg-black/15 px-1 py-0.5 text-[10px] font-mono">
+                  Ctrl+↵
+                </kbd>
               </>
             )}
           </button>
-
-          <div className="rounded-lg bg-slate-900/60 p-2 border border-slate-800 text-[11px] text-slate-400 flex items-start gap-1.5">
-            <HelpCircle className="h-3.5 w-3.5 text-sky-400 mt-0.5 shrink-0" />
-            <p>
-              Yazdığınız Python kodu anında AST ve CFG düğümlerine ayrıştırılır ve V(G) karmaşıklığı hesaplanır.
-            </p>
-          </div>
         </div>
       )}
     </aside>

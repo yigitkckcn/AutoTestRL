@@ -1,27 +1,32 @@
 import dagre from 'dagre';
+import { Position } from '@xyflow/react';
 import type { GraphData, LayoutDirection } from '../types';
 
 function getNodeDimensions(node: GraphData['nodes'][0]): { width: number; height: number } {
   const type = node.type || node.data.nodeType;
   switch (type) {
     case 'entry':
-      return { width: 280, height: 110 };
+      return { width: 256, height: 86 };
     case 'decision':
-      return { width: 300, height: 120 };
+      return { width: 268, height: 108 };
     case 'loop':
-      return { width: 280, height: 115 };
+      return { width: 268, height: 102 };
     case 'statement': {
-      const stmtCount = node.data.statements?.length || 1;
-      return { width: 300, height: Math.min(220, 95 + stmtCount * 22) };
+      const lines =
+        node.data.statements && node.data.statements.length > 0
+          ? node.data.statements
+          : (node.data.code || '').split('\n').filter((l) => l.trim());
+      const visibleCount = Math.min(Math.max(lines.length, 1), 4);
+      return { width: 268, height: 68 + visibleCount * 20 };
     }
     case 'return':
-      return { width: 260, height: 95 };
+      return { width: 244, height: 84 };
     case 'exit':
-      return { width: 220, height: 85 };
+      return { width: 208, height: 64 };
     case 'ast':
-      return { width: 240, height: 90 };
+      return { width: 216, height: 78 };
     default:
-      return { width: 260, height: 100 };
+      return { width: 248, height: 88 };
   }
 }
 
@@ -32,13 +37,15 @@ export function applyDagreLayout(
   const g = new dagre.graphlib.Graph();
   g.setDefaultEdgeLabel(() => ({}));
 
+  const isHorizontal = direction === 'LR';
+
   g.setGraph({
     rankdir: direction,
-    align: 'DL',
-    nodesep: direction === 'TB' ? 60 : 70,
-    ranksep: direction === 'TB' ? 80 : 90,
-    marginx: 40,
-    marginy: 40,
+    align: undefined,
+    nodesep: isHorizontal ? 44 : 48,
+    ranksep: isHorizontal ? 84 : 68,
+    marginx: 32,
+    marginy: 32,
   });
 
   const nodeDimMap = new Map<string, { width: number; height: number }>();
@@ -50,7 +57,6 @@ export function applyDagreLayout(
   }
 
   for (const edge of graphData.edges) {
-    // Check if both source and target exist
     if (nodeDimMap.has(edge.source) && nodeDimMap.has(edge.target)) {
       g.setEdge(edge.source, edge.target);
     }
@@ -58,9 +64,12 @@ export function applyDagreLayout(
 
   dagre.layout(g);
 
+  const sourcePosition = isHorizontal ? Position.Right : Position.Bottom;
+  const targetPosition = isHorizontal ? Position.Left : Position.Top;
+
   const positionedNodes = graphData.nodes.map((node) => {
     const nodeWithPosition = g.node(node.id);
-    const dim = nodeDimMap.get(node.id) || { width: 250, height: 100 };
+    const dim = nodeDimMap.get(node.id) || { width: 248, height: 88 };
 
     if (!nodeWithPosition) {
       return node;
@@ -68,6 +77,8 @@ export function applyDagreLayout(
 
     return {
       ...node,
+      sourcePosition,
+      targetPosition,
       position: {
         x: nodeWithPosition.x - dim.width / 2,
         y: nodeWithPosition.y - dim.height / 2,
