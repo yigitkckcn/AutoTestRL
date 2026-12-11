@@ -109,15 +109,20 @@ Notlandırma belgesindeki kalite kriterlerini karşılamak amacıyla:
 
 ## 🚀 Kurulum ve Çalıştırma
 
-Projeyi tek bir komutla başlatabilirsiniz:
+**Gereksinim:** Python 3.10+ (önceden derlenmiş arayüz repoda yer aldığı için Node.js kurulumu gerekmez).
 
-```bash
-python3 run.py
-```
-veya
-```bash
-./run.sh
-```
+- **Windows:** `run.bat` dosyasına çift tıklayın veya terminalde aşağıdaki komutu çalıştırın:
+  ```bat
+  python run.py
+  ```
+- **macOS / Linux:**
+  ```bash
+  ./run.sh
+  ```
+  veya
+  ```bash
+  python3 run.py
+  ```
 
 Bu betik otomatik olarak:
 1. Python sanal ortamını (`venv`) ve bağımlılıkları kontrol eder,

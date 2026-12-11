@@ -16,6 +16,8 @@ FRONTEND_DIR = BASE_DIR / "frontend"
 DIST_DIR = FRONTEND_DIR / "dist"
 
 IS_WINDOWS = sys.platform.startswith("win")
+if IS_WINDOWS:
+    os.system("")
 PYTHON_EXE = VENV_DIR / ("Scripts/python.exe" if IS_WINDOWS else "bin/python")
 PIP_EXE = VENV_DIR / ("Scripts/pip.exe" if IS_WINDOWS else "bin/pip")
 
@@ -47,9 +49,9 @@ def check_and_build_frontend():
         step("Frontend uygulaması ilk kez derleniyor...")
         if not (FRONTEND_DIR / "node_modules").exists():
             step("Node paketleri kuruluyor (npm install)...")
-            subprocess.check_call(["npm", "install"], cwd=str(FRONTEND_DIR))
+            subprocess.check_call(["npm", "install"], cwd=str(FRONTEND_DIR), shell=IS_WINDOWS)
         step("Vite derlemesi yapılıyor (npm run build)...")
-        subprocess.check_call(["npm", "run", "build"], cwd=str(FRONTEND_DIR))
+        subprocess.check_call(["npm", "run", "build"], cwd=str(FRONTEND_DIR), shell=IS_WINDOWS)
 
 
 def start_server():
