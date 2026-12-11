@@ -44,3 +44,5 @@ frontend/.vite/
 
 # Local handover notes (kişiye özel, paylaşılmaz)
 devir.md
+.agents
+.agents.*
