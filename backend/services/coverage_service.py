@@ -21,6 +21,7 @@ from backend.services.coverage_tracer import (
     run_traced_subprocess,
 )
 from backend.services.rl_agent import RLTestCoverageAgent
+from backend.services.test_quality_service import TestQualityService
 
 
 class CoverageService:
@@ -242,7 +243,31 @@ class CoverageService:
         failed_tests = len(all_tests) - passed_tests
 
         generated_code = cls._build_generated_test_code(entry_point, rl_raw_tests)
+        pre_quality_ms = round((time.perf_counter() - t0) * 1000, 2)
+
+        # 6. User Story-5: Mutation Score, Test Execution Time & Compilation Rate
+        test_quality = None
+        mutation_score = 0.0
+        test_exec_time_ms = round(sum(t.duration_ms for t in all_tests), 3)
+        compilation_rate = 100.0
+
+        if req.include_story5:
+            test_quality = TestQualityService.evaluate(
+                source_code=source_code,
+                test_code=test_code,
+                rl_test_code=generated_code,
+                entry_point=entry_point,
+                test_cases=all_tests,
+                max_mutants=req.max_mutants,
+                total_analysis_time_ms=pre_quality_ms,
+            )
+            mutation_score = test_quality.mutation.mutation_score
+            test_exec_time_ms = test_quality.execution_time.total_test_time_ms
+            compilation_rate = test_quality.compilation.compilation_rate
+
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
+        if test_quality is not None:
+            test_quality.execution_time.total_analysis_time_ms = elapsed_ms
 
         return CoverageAnalysisResponse(
             entry_point=entry_point,
@@ -273,9 +298,13 @@ class CoverageService:
             rl_strategies=rl_strategies,
             generated_test_code=generated_code,
             execution_time_ms=elapsed_ms,
+            mutation_score=mutation_score,
+            test_execution_time_ms=test_exec_time_ms,
+            compilation_rate=compilation_rate,
+            test_quality=test_quality,
             warnings=warnings,
             metadata={
                 "llm_used": False,
-                "story": "User Story-3 & User Story-4",
+                "story": "User Story-3, Story-4 & Story-5",
             },
         )

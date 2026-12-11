@@ -16,6 +16,7 @@ from backend.controllers.dataset_controller import router as dataset_router
 from backend.controllers.graph_controller import router as graph_router
 from backend.controllers.metric_controller import router as metric_router
 from backend.controllers.coverage_controller import router as coverage_router
+from backend.controllers.quality_controller import router as quality_router
 from backend.services.dataset_service import DatasetService
 from backend.services.graph.factory import GraphGeneratorFactory
 
@@ -43,6 +44,7 @@ app.include_router(dataset_router, prefix="/api")
 app.include_router(graph_router, prefix="/api")
 app.include_router(metric_router, prefix="/api")
 app.include_router(coverage_router, prefix="/api")
+app.include_router(quality_router, prefix="/api")
 
 
 @app.get("/api/health")
@@ -52,7 +54,7 @@ def health_check():
         "status": "healthy",
         "app": config.app_name,
         "version": config.version,
-        "story": "Story 1-4: CFG/AST, Metrics, RL Cover Rate & Test Count Implemented"
+        "story": "Story 1-5: CFG/AST, Metrics, RL Cover Rate, Test Count, Mutation Score, Execution Time & Compilation Rate Implemented"
     }
 
 

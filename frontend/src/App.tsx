@@ -23,7 +23,7 @@ import { Canvas } from './components/Canvas';
 import { CodePanel } from './components/CodePanel';
 import { InspectorPanel } from './components/InspectorPanel';
 import { MetricsModal } from './components/MetricsModal';
-import { CoverageModal } from './components/CoverageModal';
+import { CoverageModal, type CoverageModalTab } from './components/CoverageModal';
 import { Toast } from './components/Toast';
 import { exportAsPng, exportAsSvg, exportAsJson } from './utils/exportUtils';
 
@@ -87,8 +87,9 @@ const AppContent: React.FC = () => {
   const [isMetricsModalOpen, setIsMetricsModalOpen] = useState(false);
   const [codeMetrics, setCodeMetrics] = useState<CodeMetricsResponse | null>(null);
 
-  // User Story-3 & Story-4: RL Cover Rate & Test Sayısı State
+  // User Story-3, Story-4 & Story-5: RL Cover Rate, Test Sayısı & Kalite State
   const [isCoverageModalOpen, setIsCoverageModalOpen] = useState(false);
+  const [coverageInitialTab, setCoverageInitialTab] = useState<CoverageModalTab>('coverage');
   const [coverageResult, setCoverageResult] = useState<CoverageAnalysisResponse | null>(null);
   const [isCoverageLoading, setIsCoverageLoading] = useState(false);
   const [coverageError, setCoverageError] = useState<string | null>(null);
@@ -218,23 +219,30 @@ const AppContent: React.FC = () => {
     [addToast]
   );
 
-  const handleOpenCoverage = useCallback(() => {
-    setIsCoverageModalOpen(true);
-    if (!coverageResult && !isCoverageLoading) {
-      const src = isCustomMode
-        ? customCodeRef.current
-        : activeTask?.full_code || DEFAULT_CUSTOM_CODE;
-      const tst = isCustomMode ? '' : activeTask?.test || '';
-      const ep = isCustomMode ? undefined : activeTask?.entry_point;
-      void runCoverageAnalysis({
-        source_code: src,
-        test_code: tst,
-        entry_point: ep,
-        use_rl: true,
-        rl_episodes: 25,
-      });
-    }
-  }, [coverageResult, isCoverageLoading, isCustomMode, activeTask, runCoverageAnalysis]);
+  const openAnalysisModal = useCallback(
+    (tab: CoverageModalTab) => {
+      setCoverageInitialTab(tab);
+      setIsCoverageModalOpen(true);
+      if (!coverageResult && !isCoverageLoading) {
+        const src = isCustomMode
+          ? customCodeRef.current
+          : activeTask?.full_code || DEFAULT_CUSTOM_CODE;
+        const tst = isCustomMode ? '' : activeTask?.test || '';
+        const ep = isCustomMode ? undefined : activeTask?.entry_point;
+        void runCoverageAnalysis({
+          source_code: src,
+          test_code: tst,
+          entry_point: ep,
+          use_rl: true,
+          rl_episodes: 25,
+        });
+      }
+    },
+    [coverageResult, isCoverageLoading, isCustomMode, activeTask, runCoverageAnalysis]
+  );
+
+  const handleOpenCoverage = useCallback(() => openAnalysisModal('coverage'), [openAnalysisModal]);
+  const handleOpenQuality = useCallback(() => openAnalysisModal('quality'), [openAnalysisModal]);
 
   const handleAnalyzeCustom = useCallback(async () => {
     const ok = await runAnalysis(customCodeRef.current, graphMode, direction);
@@ -315,6 +323,8 @@ const AppContent: React.FC = () => {
         onOpenCoverage={handleOpenCoverage}
         coverRate={coverageResult?.cover_rate}
         totalTests={coverageResult?.total_tests}
+        onOpenQuality={handleOpenQuality}
+        mutationScore={coverageResult?.mutation_score}
         isSidebarOpen={isSidebarOpen}
         onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
         isCodePanelOpen={isCodePanelOpen}
@@ -385,6 +395,8 @@ const AppContent: React.FC = () => {
       <CoverageModal
         key={isCustomMode ? 'custom' : activeTask?.task_id || 'default'}
         isOpen={isCoverageModalOpen}
+        activeTab={coverageInitialTab}
+        onTabChange={setCoverageInitialTab}
         onClose={handleCloseCoverage}
         defaultSourceCode={
           isCustomMode ? customCode : activeTask?.full_code || DEFAULT_CUSTOM_CODE

@@ -224,6 +224,93 @@ export interface CoverageAnalysisResponse {
   rl_strategies: RLStrategyStat[];
   generated_test_code: string;
   execution_time_ms: number;
+  // User Story-5: Mutation Score, Test Execution Time ve Compilation Rate
+  mutation_score?: number;
+  test_execution_time_ms?: number;
+  compilation_rate?: number;
+  test_quality?: TestQualitySummary | null;
   warnings: string[];
   metadata: Record<string, unknown>;
+}
+
+// User Story-5: Mutation Score, Test Execution Time & Compilation Rate Tipleri
+export interface MutantDetail {
+  id: string;
+  operator: string;
+  operator_label: string;
+  line: number;
+  original: string;
+  mutated: string;
+  status: 'killed' | 'survived' | 'timeout' | 'compile_error';
+  killed_by?: string | null;
+  duration_ms: number;
+}
+
+export interface OperatorMutationStat {
+  operator: string;
+  label: string;
+  total: number;
+  killed: number;
+  survived: number;
+  timeout: number;
+  score: number;
+}
+
+export interface MutationSummary {
+  mutation_score: number;
+  total_mutants: number;
+  killed_mutants: number;
+  survived_mutants: number;
+  timeout_mutants: number;
+  compile_error_mutants: number;
+  execution_time_ms: number;
+  operators: OperatorMutationStat[];
+  mutants: MutantDetail[];
+}
+
+export interface PerTestTiming {
+  id: string;
+  name: string;
+  source: 'user' | 'rl';
+  status: 'passed' | 'failed' | 'error';
+  duration_ms: number;
+}
+
+export interface ExecutionTimeSummary {
+  total_test_time_ms: number;
+  avg_test_time_ms: number;
+  min_test_time_ms: number;
+  max_test_time_ms: number;
+  user_tests_time_ms: number;
+  rl_tests_time_ms: number;
+  mutation_time_ms: number;
+  total_analysis_time_ms: number;
+  per_test_times: PerTestTiming[];
+}
+
+export interface CompilationUnitResult {
+  id: string;
+  name: string;
+  source: 'source' | 'user' | 'rl';
+  compiled: boolean;
+  error_line?: number | null;
+  error_message?: string | null;
+}
+
+export interface CompilationSummary {
+  compilation_rate: number;
+  source_compiled: boolean;
+  source_error?: string | null;
+  user_compilation_rate: number;
+  rl_compilation_rate: number;
+  compiled_count: number;
+  failed_count: number;
+  total_checked: number;
+  details: CompilationUnitResult[];
+}
+
+export interface TestQualitySummary {
+  mutation: MutationSummary;
+  execution_time: ExecutionTimeSummary;
+  compilation: CompilationSummary;
 }

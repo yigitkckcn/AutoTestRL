@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   X,
   ShieldCheck,
@@ -15,12 +15,20 @@ import {
   TrendingUp,
   Edit3,
   Loader2,
+  Dna,
+  Timer,
+  FileCheck2,
 } from 'lucide-react';
 import type { CoverageAnalysisResponse } from '../types';
 import { highlightPythonCode } from '../utils/pythonHighlight';
+import { Story5QualityTab } from './Story5QualityTab';
+
+export type CoverageModalTab = 'coverage' | 'tests' | 'rl' | 'quality' | 'editor';
 
 interface CoverageModalProps {
   isOpen: boolean;
+  activeTab: CoverageModalTab;
+  onTabChange: (tab: CoverageModalTab) => void;
   onClose: () => void;
   defaultSourceCode: string;
   defaultTestCode: string;
@@ -88,6 +96,8 @@ const btnBase = 'active:scale-[0.98] transition-colors duration-150 focus-ring';
 
 export const CoverageModal: React.FC<CoverageModalProps> = ({
   isOpen,
+  activeTab,
+  onTabChange,
   onClose,
   defaultSourceCode,
   defaultTestCode,
@@ -99,7 +109,6 @@ export const CoverageModal: React.FC<CoverageModalProps> = ({
   onRunAnalysis,
   onNotify,
 }) => {
-  const [activeTab, setActiveTab] = useState<'coverage' | 'tests' | 'rl' | 'editor'>('coverage');
   const [testFilter, setTestFilter] = useState<'all' | 'user' | 'rl'>('all');
   const [sourceDraft, setSourceDraft] = useState(defaultSourceCode);
   const [testDraft, setTestDraft] = useState(defaultTestCode);
@@ -107,6 +116,11 @@ export const CoverageModal: React.FC<CoverageModalProps> = ({
   const [useRL, setUseRL] = useState(true);
   const [episodes, setEpisodes] = useState(25);
   const [copiedGenerated, setCopiedGenerated] = useState(false);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    scrollAreaRef.current?.scrollTo({ top: 0 });
+  }, [activeTab]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -140,7 +154,7 @@ export const CoverageModal: React.FC<CoverageModalProps> = ({
       rl_episodes: episodes,
     });
     if (activeTab === 'editor') {
-      setActiveTab('coverage');
+      onTabChange('coverage');
     }
   };
 
@@ -170,7 +184,7 @@ export const CoverageModal: React.FC<CoverageModalProps> = ({
       use_rl: useRL,
       rl_episodes: episodes,
     });
-    setActiveTab('coverage');
+    onTabChange('coverage');
   };
 
   const handleCopyGeneratedTests = async () => {
@@ -282,7 +296,7 @@ export const CoverageModal: React.FC<CoverageModalProps> = ({
                 </span>
               </div>
               <p className="text-[11.5px] text-[var(--text-secondary)] mt-0.5">
-                User Story-3 &amp; Story-4 — Proje kodu + test kodu birlikte çalıştırma, RL kapsama optimizasyonu ve test sayısı raporu
+                User Story-3, Story-4 &amp; Story-5 — RL Cover Rate, Test Sayısı, Mutation Score, Test Execution Time ve Compilation Rate
               </p>
             </div>
           </div>
@@ -496,6 +510,110 @@ export const CoverageModal: React.FC<CoverageModalProps> = ({
                 {result.rl_episodes_run} bölüm · 8 Q-Table aksiyonu
               </p>
             </div>
+
+            {/* User Story-5 Strip: Mutation Score, Test Execution Time & Compilation Rate */}
+            {result.test_quality && (
+              <div className="col-span-2 lg:col-span-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => onTabChange('quality')}
+                  className={`rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] px-3 py-2 flex items-center justify-between gap-2 text-left ${btnBase}`}
+                  title="Story-5: Detaylı Mutation Score analizi için tıklayın"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Dna className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--sem-loop)' }} />
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+                        Mutation Score
+                      </div>
+                      <div className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums truncate">
+                        {result.test_quality.mutation.killed_mutants + result.test_quality.mutation.timeout_mutants}/
+                        {result.test_quality.mutation.total_mutants} mutant yakalandı
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      color:
+                        (result.mutation_score ?? 0) >= 80
+                          ? 'var(--sem-good-text)'
+                          : (result.mutation_score ?? 0) >= 50
+                          ? 'var(--sem-warn-text)'
+                          : 'var(--sem-danger-text)',
+                    }}
+                    className="text-base font-bold font-mono tabular-nums shrink-0"
+                  >
+                    %{result.mutation_score ?? 0}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onTabChange('quality')}
+                  className={`rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] px-3 py-2 flex items-center justify-between gap-2 text-left ${btnBase}`}
+                  title="Story-5: Test yürütme süresi profili için tıklayın"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Timer className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+                        Test Execution Time
+                      </div>
+                      <div className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums truncate">
+                        Ort: {result.test_quality.execution_time.avg_test_time_ms} ms / test
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    style={{ color: 'var(--accent-text)' }}
+                    className="text-base font-bold font-mono tabular-nums shrink-0"
+                  >
+                    {result.test_execution_time_ms ?? 0} ms
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onTabChange('quality')}
+                  className={`rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] px-3 py-2 flex items-center justify-between gap-2 text-left ${btnBase}`}
+                  title="Story-5: Derleme doğrulama detayları için tıklayın"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileCheck2
+                      className="h-3.5 w-3.5 shrink-0"
+                      style={{
+                        color:
+                          (result.compilation_rate ?? 100) >= 80
+                            ? 'var(--sem-good)'
+                            : 'var(--sem-danger)',
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+                        Compilation Rate
+                      </div>
+                      <div className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums truncate">
+                        {result.test_quality.compilation.compiled_count}/
+                        {result.test_quality.compilation.total_checked} birim derlendi
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      color:
+                        (result.compilation_rate ?? 100) >= 80
+                          ? 'var(--sem-good-text)'
+                          : (result.compilation_rate ?? 100) >= 50
+                          ? 'var(--sem-warn-text)'
+                          : 'var(--sem-danger-text)',
+                    }}
+                    className="text-base font-bold font-mono tabular-nums shrink-0"
+                  >
+                    %{result.compilation_rate ?? 100}
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -511,6 +629,15 @@ export const CoverageModal: React.FC<CoverageModalProps> = ({
                 { id: 'coverage', label: 'Kod & Kapsama', icon: FileCode2 },
                 { id: 'tests', label: 'Test Senaryoları', icon: FlaskConical, count: result?.total_tests },
                 { id: 'rl', label: 'RL Öğrenme & Q-Tablo', icon: TrendingUp },
+                {
+                  id: 'quality',
+                  label: 'Mutasyon & Süre',
+                  icon: Dna,
+                  badge:
+                    result?.mutation_score !== undefined
+                      ? `%${Math.round(result.mutation_score)}`
+                      : undefined,
+                },
                 { id: 'editor', label: 'Proje & Test Girişi', icon: Edit3 },
               ] as const
             ).map((tab) => {
@@ -522,7 +649,7 @@ export const CoverageModal: React.FC<CoverageModalProps> = ({
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => onTabChange(tab.id)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap ${btnBase} ${
                     isActive
                       ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] shadow-xs border border-[var(--accent-border)]'
@@ -534,6 +661,11 @@ export const CoverageModal: React.FC<CoverageModalProps> = ({
                   {'count' in tab && tab.count !== undefined && (
                     <span className="text-[10.5px] font-mono opacity-75 tabular-nums">
                       {tab.count}
+                    </span>
+                  )}
+                  {'badge' in tab && tab.badge !== undefined && (
+                    <span className="text-[10.5px] font-mono opacity-75 tabular-nums">
+                      {tab.badge}
                     </span>
                   )}
                 </button>
@@ -564,7 +696,7 @@ export const CoverageModal: React.FC<CoverageModalProps> = ({
         </div>
 
         {/* Main Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-5 bg-[var(--bg-canvas)]">
+        <div ref={scrollAreaRef} className="flex-1 overflow-y-auto p-5 bg-[var(--bg-canvas)]">
           {error && (
             <div
               role="alert"
@@ -877,6 +1009,7 @@ export const CoverageModal: React.FC<CoverageModalProps> = ({
                           <th className="px-3.5 py-2.5 font-medium">Test Çağrısı / Girdi</th>
                           <th className="px-3.5 py-2.5 font-medium">Çıktı</th>
                           <th className="px-3.5 py-2.5 font-medium text-right">Satır</th>
+                          <th className="px-3.5 py-2.5 font-medium text-right">Süre (ms)</th>
                           <th className="px-3.5 py-2.5 font-medium text-right">Ödül</th>
                         </tr>
                       </thead>
@@ -939,6 +1072,9 @@ export const CoverageModal: React.FC<CoverageModalProps> = ({
                                   (+{tc.new_lines_covered})
                                 </span>
                               )}
+                            </td>
+                            <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
+                              {tc.duration_ms.toFixed(3)}
                             </td>
                             <td className="px-3.5 py-2.5 text-right font-mono tabular-nums">
                               {tc.source === 'rl' ? (
@@ -1151,7 +1287,12 @@ export const CoverageModal: React.FC<CoverageModalProps> = ({
                 </div>
               )}
 
-              {/* TAB 4: User Source Code & Test Code Input (Story-3 requirement) */}
+              {/* TAB 4: User Story-5 Mutation Score, Execution Time & Compilation Rate */}
+              {activeTab === 'quality' && result?.test_quality && (
+                <Story5QualityTab quality={result.test_quality} />
+              )}
+
+              {/* TAB 5: User Source Code & Test Code Input (Story-3 requirement) */}
               {activeTab === 'editor' && (
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

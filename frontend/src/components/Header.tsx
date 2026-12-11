@@ -15,6 +15,7 @@ import {
   Sun,
   Moon,
   ShieldCheck,
+  Dna,
 } from 'lucide-react';
 import type { GraphMode } from '../types';
 import type { ThemeMode } from '../App';
@@ -32,6 +33,8 @@ interface HeaderProps {
   onOpenCoverage?: () => void;
   coverRate?: number;
   totalTests?: number;
+  onOpenQuality?: () => void;
+  mutationScore?: number;
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
   isCodePanelOpen: boolean;
@@ -56,6 +59,8 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenCoverage,
   coverRate,
   totalTests,
+  onOpenQuality,
+  mutationScore,
   isSidebarOpen,
   onToggleSidebar,
   isCodePanelOpen,
@@ -106,7 +111,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="h-13 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-3.5 flex items-center justify-between gap-3 shrink-0 select-none z-30">
       {/* Left: Sidebar Toggle, Brand Mark, Breadcrumb */}
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-2 min-w-0 overflow-hidden">
         <button
           type="button"
           onClick={onToggleSidebar}
@@ -171,17 +176,17 @@ export const Header: React.FC<HeaderProps> = ({
           </span>
         </div>
 
-        <span className="text-[var(--border-strong)] hidden sm:inline select-none">/</span>
+        <span className="text-[var(--border-strong)] hidden xl:inline select-none">/</span>
 
         {/* Active Task Breadcrumb */}
-        <div className="hidden sm:flex items-center gap-2 min-w-0">
+        <div className="hidden xl:flex items-center gap-2 min-w-0 overflow-hidden">
           {activeTaskId && (
             <span className="font-mono text-[11px] font-medium text-[var(--text-secondary)] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded-md shrink-0 tabular-nums">
               {activeTaskId}
             </span>
           )}
           <span
-            className="font-mono text-xs font-medium text-[var(--text-primary)] truncate max-w-[180px] xl:max-w-[260px]"
+            className="font-mono text-xs font-medium text-[var(--text-primary)] truncate max-w-[120px] xl:max-w-[170px] 2xl:max-w-[240px]"
             title={activeTaskTitle}
           >
             {activeTaskTitle}
@@ -208,7 +213,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Center: Mode Switcher + Metrics Trigger */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0">
         <div
           className="flex items-center rounded-lg bg-[var(--bg-subtle)] p-0.5 border border-[var(--border-subtle)]"
           role="tablist"
@@ -306,6 +311,47 @@ export const Header: React.FC<HeaderProps> = ({
                 {totalTests !== undefined && (
                   <span className="opacity-80">·{totalTests}T</span>
                 )}
+              </span>
+            )}
+          </button>
+        )}
+
+        {onOpenQuality && (
+          <button
+            type="button"
+            onClick={onOpenQuality}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] whitespace-nowrap shadow-2xs ${btnBase}`}
+            title="User Story-5: Mutation Score, Test Execution Time ve Compilation Rate"
+          >
+            <Dna className="h-3.5 w-3.5" style={{ color: 'var(--sem-loop)' }} />
+            <span>
+              Mutasyon<span className="hidden 2xl:inline"> &amp; Süre</span>
+            </span>
+            {mutationScore !== undefined && (
+              <span
+                style={{
+                  backgroundColor:
+                    mutationScore >= 80
+                      ? 'var(--sem-good-bg)'
+                      : mutationScore >= 50
+                      ? 'var(--sem-warn-bg)'
+                      : 'var(--sem-danger-bg)',
+                  color:
+                    mutationScore >= 80
+                      ? 'var(--sem-good-text)'
+                      : mutationScore >= 50
+                      ? 'var(--sem-warn-text)'
+                      : 'var(--sem-danger-text)',
+                  borderColor:
+                    mutationScore >= 80
+                      ? 'var(--sem-good-border)'
+                      : mutationScore >= 50
+                      ? 'var(--sem-warn-border)'
+                      : 'var(--sem-danger-border)',
+                }}
+                className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-mono font-semibold border tabular-nums"
+              >
+                %{Math.round(mutationScore)}
               </span>
             )}
           </button>
