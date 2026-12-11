@@ -41,3 +41,6 @@ frontend/.vite/
 .DS_Store
 *.swp
 *.swo
+
+# Local handover notes (kişiye özel, paylaşılmaz)
+devir.md
