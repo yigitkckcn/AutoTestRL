@@ -15,6 +15,7 @@ from backend.config import ConfigManager
 from backend.controllers.dataset_controller import router as dataset_router
 from backend.controllers.graph_controller import router as graph_router
 from backend.controllers.metric_controller import router as metric_router
+from backend.controllers.coverage_controller import router as coverage_router
 from backend.services.dataset_service import DatasetService
 from backend.services.graph.factory import GraphGeneratorFactory
 
@@ -41,6 +42,7 @@ app.add_middleware(
 app.include_router(dataset_router, prefix="/api")
 app.include_router(graph_router, prefix="/api")
 app.include_router(metric_router, prefix="/api")
+app.include_router(coverage_router, prefix="/api")
 
 
 @app.get("/api/health")
@@ -50,7 +52,7 @@ def health_check():
         "status": "healthy",
         "app": config.app_name,
         "version": config.version,
-        "story": "Story 1: Code Graph (AST & CFG) Implemented"
+        "story": "Story 1-4: CFG/AST, Metrics, RL Cover Rate & Test Count Implemented"
     }
 
 
@@ -118,17 +120,28 @@ def analyze_code_graph(req: AnalyzeCodeRequest):
     rf_nodes = []
     for n in graph_data.nodes:
         node_t = "decision" if n.node_type == "condition" else n.node_type
+        snippet = n.code_snippet or ""
+        statements = [line.strip() for line in snippet.splitlines() if line.strip()] if node_t == "statement" else None
+        node_data_payload = {
+            "label": n.label,
+            "nodeType": node_t,
+            "code": snippet,
+            "lineStart": n.line_start or 1,
+            "lineEnd": n.line_end or (n.line_start or 1),
+            "astType": n.properties.get("ast_type", ""),
+            "isExit": node_t == "exit",
+        }
+        if statements:
+            node_data_payload["statements"] = statements
+        if "depth" in n.properties:
+            node_data_payload["astDepth"] = n.properties["depth"]
+        if node_t == "ast":
+            node_data_payload["astValue"] = n.label
+
         rf_nodes.append({
             "id": n.id,
             "type": node_t,
-            "data": {
-                "label": n.label,
-                "nodeType": node_t,
-                "code": n.code_snippet,
-                "lineStart": n.line_start or 1,
-                "lineEnd": n.line_end or 1,
-                "astType": n.properties.get("ast_type", ""),
-            },
+            "data": node_data_payload,
             "position": {"x": 0, "y": 0}
         })
 
