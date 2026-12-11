@@ -314,3 +314,131 @@ export interface TestQualitySummary {
   execution_time: ExecutionTimeSummary;
   compilation: CompilationSummary;
 }
+
+// User Story-6: Toplu Test Modülü & Veri Seti Bazlı Rapor Tipleri
+export type DatasetRole = 'dev_tuning' | 'main_experiment' | 'external_test';
+
+export interface DatasetInfo {
+  id: string;
+  name: string;
+  role: DatasetRole;
+  role_label: string;
+  stage: number;
+  stage_label: string;
+  description: string;
+  total_tasks: number;
+  file_name: string;
+  available: boolean;
+}
+
+export interface DataLeakageCheck {
+  leakage_free: boolean;
+  checked_datasets: string[];
+  total_unique_tasks: number;
+  exact_code_overlaps: number;
+  entry_point_overlaps: number;
+  overlap_details: string[];
+  protocol_summary: string;
+}
+
+export interface RLRewardConfig {
+  profile_name: string;
+  alpha: number;
+  gamma: number;
+  epsilon_start: number;
+  epsilon_end: number;
+  reward_new_line: number;
+  reward_full_cov: number;
+}
+
+export interface TuningCandidateResult {
+  profile_name: string;
+  config: RLRewardConfig;
+  tasks_evaluated: number;
+  avg_cover_rate: number;
+  avg_rl_gain: number;
+  avg_mutation_score: number;
+  composite_score: number;
+  selected: boolean;
+}
+
+export interface BatchTaskResult {
+  dataset_id: string;
+  task_id: string;
+  entry_point: string;
+  cover_rate: number;
+  baseline_cover_rate: number;
+  rl_gain: number;
+  total_tests: number;
+  user_test_count: number;
+  rl_test_count: number;
+  passed_tests: number;
+  mutation_score: number;
+  killed_mutants: number;
+  total_mutants: number;
+  test_execution_time_ms: number;
+  compilation_rate: number;
+  analysis_elapsed_ms: number;
+  status: 'completed' | 'error';
+  error_message?: string | null;
+}
+
+export interface DatasetBatchReport {
+  dataset_id: string;
+  dataset_name: string;
+  role: DatasetRole;
+  role_label: string;
+  stage: number;
+  stage_label: string;
+  total_available: number;
+  tasks_evaluated: number;
+  tasks_succeeded: number;
+  tasks_failed: number;
+  avg_cover_rate: number;
+  avg_baseline_cover_rate: number;
+  avg_rl_gain: number;
+  avg_mutation_score: number;
+  avg_compilation_rate: number;
+  avg_test_execution_time_ms: number;
+  total_test_execution_time_ms: number;
+  total_tests_generated: number;
+  total_user_tests: number;
+  total_rl_tests: number;
+  total_mutants_killed: number;
+  total_mutants_evaluated: number;
+  elapsed_ms: number;
+  task_results: BatchTaskResult[];
+}
+
+export interface OverallBatchSummary {
+  datasets_evaluated: number;
+  total_tasks_evaluated: number;
+  total_tasks_succeeded: number;
+  avg_cover_rate: number;
+  avg_baseline_cover_rate: number;
+  avg_rl_gain: number;
+  avg_mutation_score: number;
+  avg_compilation_rate: number;
+  avg_test_execution_time_ms: number;
+  total_test_execution_time_ms: number;
+  total_tests: number;
+  total_rl_tests: number;
+}
+
+export interface BatchTestReportResponse {
+  run_id: string;
+  generated_at: string;
+  protocol_mode: string;
+  frozen_rl_config: RLRewardConfig;
+  tuning_candidates: TuningCandidateResult[];
+  leakage_check: DataLeakageCheck;
+  dataset_reports: DatasetBatchReport[];
+  overall_summary: OverallBatchSummary;
+  total_elapsed_ms: number;
+  metadata: Record<string, unknown>;
+}
+
+export interface BatchDatasetListResponse {
+  datasets: DatasetInfo[];
+  leakage_check: DataLeakageCheck;
+}

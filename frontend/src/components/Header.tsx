@@ -16,6 +16,7 @@ import {
   Moon,
   ShieldCheck,
   Dna,
+  Database,
 } from 'lucide-react';
 import type { GraphMode } from '../types';
 import type { ThemeMode } from '../App';
@@ -35,6 +36,7 @@ interface HeaderProps {
   totalTests?: number;
   onOpenQuality?: () => void;
   mutationScore?: number;
+  onOpenBatch?: () => void;
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
   isCodePanelOpen: boolean;
@@ -61,6 +63,7 @@ export const Header: React.FC<HeaderProps> = ({
   totalTests,
   onOpenQuality,
   mutationScore,
+  onOpenBatch,
   isSidebarOpen,
   onToggleSidebar,
   isCodePanelOpen,
@@ -354,6 +357,18 @@ export const Header: React.FC<HeaderProps> = ({
                 %{Math.round(mutationScore)}
               </span>
             )}
+          </button>
+        )}
+
+        {onOpenBatch && (
+          <button
+            type="button"
+            onClick={onOpenBatch}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] whitespace-nowrap shadow-2xs ${btnBase}`}
+            title="User Story-6: Toplu Test Modülü (4 Veri Seti & Dateleake Protokolü)"
+          >
+            <Database className="h-3.5 w-3.5" style={{ color: 'var(--sem-warn)' }} />
+            <span>Toplu Test</span>
           </button>
         )}
       </div>

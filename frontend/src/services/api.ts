@@ -5,6 +5,8 @@ import {
   GraphData,
   CodeMetricsResponse,
   CoverageAnalysisResponse,
+  BatchDatasetListResponse,
+  BatchTestReportResponse,
 } from '../types';
 import localTasks from '../data/tasks.json';
 import { generateCFG, generateAST } from './graphParser';
@@ -172,5 +174,48 @@ export async function analyzeCoverageRL(params: {
     },
     { timeout: 15000 }
   );
+  return response.data;
+}
+
+// User Story-6: Toplu Test Modülü & Veri Seti Bazlı Rapor API İstekleri
+export async function fetchBatchDatasets(): Promise<BatchDatasetListResponse> {
+  const response = await api.get<BatchDatasetListResponse>('/api/batch/datasets');
+  return response.data;
+}
+
+export async function runBatchTests(params: {
+  dataset_ids: string[];
+  sample_size?: number | null;
+  use_rl?: boolean;
+  rl_episodes?: number;
+  include_mutation?: boolean;
+  max_mutants?: number;
+  auto_tune_on_lite?: boolean;
+  enforce_protocol_order?: boolean;
+  seed?: number;
+}): Promise<BatchTestReportResponse> {
+  const response = await api.post<BatchTestReportResponse>(
+    '/api/batch/run',
+    {
+      dataset_ids: params.dataset_ids,
+      sample_size: params.sample_size === undefined ? 5 : params.sample_size,
+      use_rl: params.use_rl ?? true,
+      rl_episodes: params.rl_episodes ?? 15,
+      include_mutation: params.include_mutation ?? true,
+      max_mutants: params.max_mutants ?? 12,
+      auto_tune_on_lite: params.auto_tune_on_lite ?? true,
+      enforce_protocol_order: params.enforce_protocol_order ?? true,
+      seed: params.seed ?? 42,
+    },
+    { timeout: 180000 }
+  );
+  return response.data;
+}
+
+export async function exportBatchReportCsv(report: BatchTestReportResponse): Promise<string> {
+  const response = await api.post<string>('/api/batch/export/csv', report, {
+    responseType: 'text',
+    timeout: 15000,
+  });
   return response.data;
 }

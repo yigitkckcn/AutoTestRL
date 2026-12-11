@@ -4,7 +4,7 @@ Kullanıcı proje kodu + test kodunu birlikte çalıştırır, ardından Q-Learn
 ajanı ile kapsama oranını optimize eder ve kapsamlı rapor üretir.
 """
 import time
-from typing import Dict, List, Set
+from typing import Dict, List, Optional, Set
 
 from backend.models.coverage import (
     CoverageAnalyzeRequest,
@@ -55,7 +55,11 @@ class CoverageService:
         return "\n".join(lines) + "\n"
 
     @classmethod
-    def analyze(cls, req: CoverageAnalyzeRequest) -> CoverageAnalysisResponse:
+    def analyze(
+        cls,
+        req: CoverageAnalyzeRequest,
+        rl_config: Optional[Dict[str, float]] = None,
+    ) -> CoverageAnalysisResponse:
         t0 = time.perf_counter()
 
         source_code = req.source_code
@@ -122,12 +126,19 @@ class CoverageService:
         rl_total_reward = 0.0
 
         if req.use_rl and total_exec > 0:
+            cfg = rl_config or {}
             agent = RLTestCoverageAgent(
                 source_code=source_code,
                 entry_point=entry_point,
                 executable_lines=executable_lines,
                 baseline_covered=user_covered_set,
                 episodes=req.rl_episodes,
+                alpha=float(cfg.get("alpha", 0.25)),
+                gamma=float(cfg.get("gamma", 0.85)),
+                epsilon_start=float(cfg.get("epsilon_start", 0.65)),
+                epsilon_end=float(cfg.get("epsilon_end", 0.12)),
+                reward_new_line=float(cfg.get("reward_new_line", 15.0)),
+                reward_full_cov=float(cfg.get("reward_full_cov", 25.0)),
                 seed=req.seed,
             )
             rl_out = agent.run()

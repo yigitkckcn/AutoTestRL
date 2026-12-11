@@ -165,6 +165,8 @@ class RLTestCoverageAgent:
         gamma: float = 0.85,
         epsilon_start: float = 0.65,
         epsilon_end: float = 0.12,
+        reward_new_line: float = 15.0,
+        reward_full_cov: float = 25.0,
         seed: Optional[int] = 42,
     ) -> None:
         self.source_code = source_code
@@ -176,6 +178,8 @@ class RLTestCoverageAgent:
         self.gamma = gamma
         self.epsilon_start = epsilon_start
         self.epsilon_end = epsilon_end
+        self.reward_new_line = reward_new_line
+        self.reward_full_cov = reward_full_cov
         self.rng = random.Random(seed)
         self.sig = ASTSignatureAnalyzer(source_code, entry_point)
 
@@ -449,10 +453,10 @@ class RLTestCoverageAgent:
                     # Ödül Fonksiyonu (Reward Shaping)
                     reward = 0.0
                     if new_lines:
-                        reward += 15.0 * len(new_lines)
+                        reward += self.reward_new_line * len(new_lines)
                         self.best_inputs.append(args)
                     elif new_rl_lines:
-                        reward += 6.0 * len(new_rl_lines)
+                        reward += (self.reward_new_line * 0.4) * len(new_rl_lines)
                         self.best_inputs.append(args)
                     elif path_sig and path_sig not in seen_path_sigs:
                         reward += 2.5
@@ -466,7 +470,7 @@ class RLTestCoverageAgent:
                             reward -= 2.5
 
                     if curr_pct >= 1.0 and prev_pct < 1.0:
-                        reward += 25.0
+                        reward += self.reward_full_cov
 
                     if path_sig:
                         seen_path_sigs.add(path_sig)

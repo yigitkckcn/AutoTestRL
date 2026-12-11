@@ -24,6 +24,7 @@ import { CodePanel } from './components/CodePanel';
 import { InspectorPanel } from './components/InspectorPanel';
 import { MetricsModal } from './components/MetricsModal';
 import { CoverageModal, type CoverageModalTab } from './components/CoverageModal';
+import { BatchTestModal } from './components/BatchTestModal';
 import { Toast } from './components/Toast';
 import { exportAsPng, exportAsSvg, exportAsJson } from './utils/exportUtils';
 
@@ -94,6 +95,9 @@ const AppContent: React.FC = () => {
   const [isCoverageLoading, setIsCoverageLoading] = useState(false);
   const [coverageError, setCoverageError] = useState<string | null>(null);
   const coverageReqRef = useRef(0);
+
+  // User Story-6: Toplu Test Modülü State
+  const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
 
   // Apply theme attribute to root html element and persist
   useEffect(() => {
@@ -262,6 +266,7 @@ const AppContent: React.FC = () => {
   const handleCloseInspector = useCallback(() => setSelectedNode(null), []);
   const handleCloseMetrics = useCallback(() => setIsMetricsModalOpen(false), []);
   const handleCloseCoverage = useCallback(() => setIsCoverageModalOpen(false), []);
+  const handleCloseBatch = useCallback(() => setIsBatchModalOpen(false), []);
 
   const handleExport = async (format: 'png' | 'svg' | 'json') => {
     const taskName = isCustomMode ? 'custom_code' : activeTask?.entry_point || 'graph';
@@ -325,6 +330,7 @@ const AppContent: React.FC = () => {
         totalTests={coverageResult?.total_tests}
         onOpenQuality={handleOpenQuality}
         mutationScore={coverageResult?.mutation_score}
+        onOpenBatch={() => setIsBatchModalOpen(true)}
         isSidebarOpen={isSidebarOpen}
         onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
         isCodePanelOpen={isCodePanelOpen}
@@ -408,6 +414,12 @@ const AppContent: React.FC = () => {
         isLoading={isCoverageLoading}
         error={coverageError}
         onRunAnalysis={runCoverageAnalysis}
+        onNotify={addToast}
+      />
+
+      <BatchTestModal
+        isOpen={isBatchModalOpen}
+        onClose={handleCloseBatch}
         onNotify={addToast}
       />
 
