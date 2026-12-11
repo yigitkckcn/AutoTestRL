@@ -140,3 +140,90 @@ export interface CodeMetricsResponse {
   metric_items: MetricItem[];
   metadata: Record<string, unknown>;
 }
+
+// User Story-3 & Story-4: RL Cover Rate & Test Sayısı Tipleri
+export interface LineCoverageItem {
+  line: number;
+  code: string;
+  executable: boolean;
+  covered: boolean;
+  hits: number;
+  covered_by: 'none' | 'user' | 'rl' | 'both';
+}
+
+export interface FunctionCoverageSummary {
+  name: string;
+  line_start: number;
+  line_end: number;
+  covered_statements: number;
+  missed_statements: number;
+  total_statements: number;
+  cover_rate: number;
+}
+
+export interface TestCaseResult {
+  id: string;
+  name: string;
+  source: 'user' | 'rl';
+  strategy: string;
+  inputs_repr: string;
+  output_repr: string;
+  status: 'passed' | 'failed' | 'error';
+  covered_lines: number[];
+  new_lines_covered: number;
+  reward: number;
+  duration_ms: number;
+  error_message?: string | null;
+}
+
+export interface RLEpisodeMetric {
+  episode: number;
+  action: string;
+  action_label: string;
+  reward: number;
+  cumulative_coverage: number;
+  epsilon: number;
+  new_lines: number;
+}
+
+export interface RLStrategyStat {
+  action: string;
+  label: string;
+  selections: number;
+  avg_reward: number;
+  q_value: number;
+  lines_discovered: number;
+}
+
+export interface CoverageAnalysisResponse {
+  entry_point: string;
+  cover_rate: number;
+  baseline_cover_rate: number;
+  rl_cover_rate: number;
+  rl_gain: number;
+  total_tests: number;
+  user_test_count: number;
+  rl_test_count: number;
+  passed_tests: number;
+  failed_tests: number;
+  covered_count: number;
+  uncovered_count: number;
+  total_executable: number;
+  covered_lines: number[];
+  uncovered_lines: number[];
+  user_covered_lines: number[];
+  rl_covered_lines: number[];
+  line_details: LineCoverageItem[];
+  function_summaries: FunctionCoverageSummary[];
+  test_cases: TestCaseResult[];
+  rl_enabled: boolean;
+  rl_algorithm: string;
+  rl_episodes_run: number;
+  rl_total_reward: number;
+  rl_history: RLEpisodeMetric[];
+  rl_strategies: RLStrategyStat[];
+  generated_test_code: string;
+  execution_time_ms: number;
+  warnings: string[];
+  metadata: Record<string, unknown>;
+}

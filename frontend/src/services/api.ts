@@ -1,5 +1,11 @@
 import axios from 'axios';
-import { Task, GraphMode, GraphData, CodeMetricsResponse } from '../types';
+import {
+  Task,
+  GraphMode,
+  GraphData,
+  CodeMetricsResponse,
+  CoverageAnalysisResponse,
+} from '../types';
 import localTasks from '../data/tasks.json';
 import { generateCFG, generateAST } from './graphParser';
 import { applyDagreLayout } from './dagreLayout';
@@ -141,4 +147,22 @@ export async function fetchCodeMetrics(code: string): Promise<CodeMetricsRespons
     ],
     metadata: { code_quality: 'Yüksek', risk_level: 'Düşük' },
   };
+}
+
+// User Story-3 & Story-4: RL Cover Rate & Test Sayısı API İsteği
+export async function analyzeCoverageRL(params: {
+  source_code: string;
+  test_code: string;
+  entry_point?: string;
+  use_rl?: boolean;
+  rl_episodes?: number;
+}): Promise<CoverageAnalysisResponse> {
+  const response = await api.post<CoverageAnalysisResponse>('/api/coverage/analyze', {
+    source_code: params.source_code,
+    test_code: params.test_code,
+    entry_point: params.entry_point || undefined,
+    use_rl: params.use_rl ?? true,
+    rl_episodes: params.rl_episodes ?? 25,
+  });
+  return response.data;
 }

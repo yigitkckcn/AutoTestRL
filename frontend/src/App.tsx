@@ -1,15 +1,35 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ReactFlowProvider, useReactFlow, type Node } from '@xyflow/react';
-import type { Task, GraphMode, LayoutDirection, GraphData, ToastMessage, GraphNodeData, CodeMetricsResponse } from './types';
-import { getTasks, checkBackendHealth, analyzeCode, fetchCodeMetrics } from './services/api';
+import type {
+  Task,
+  GraphMode,
+  LayoutDirection,
+  GraphData,
+  ToastMessage,
+  GraphNodeData,
+  CodeMetricsResponse,
+  CoverageAnalysisResponse,
+} from './types';
+import {
+  getTasks,
+  checkBackendHealth,
+  analyzeCode,
+  fetchCodeMetrics,
+  analyzeCoverageRL,
+} from './services/api';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { Canvas } from './components/Canvas';
 import { CodePanel } from './components/CodePanel';
 import { InspectorPanel } from './components/InspectorPanel';
 import { MetricsModal } from './components/MetricsModal';
+import { CoverageModal } from './components/CoverageModal';
 import { Toast } from './components/Toast';
 import { exportAsPng, exportAsSvg, exportAsJson } from './utils/exportUtils';
+
+export type ThemeMode = 'light' | 'dark';
+
+const THEME_STORAGE_KEY = 'autotest-rl-theme';
 
 const DEFAULT_CUSTOM_CODE = `def has_close_elements(numbers: list, threshold: float) -> bool:
     for idx, elem in enumerate(numbers):
@@ -20,9 +40,20 @@ const DEFAULT_CUSTOM_CODE = `def has_close_elements(numbers: list, threshold: fl
                     return True
     return False`;
 
+function getInitialTheme(): ThemeMode {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // Storage unavailable
+  }
+  return 'light';
+}
+
 const AppContent: React.FC = () => {
   const { fitView, setViewport } = useReactFlow();
 
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [isCustomMode, setIsCustomMode] = useState(false);
@@ -50,10 +81,28 @@ const AppContent: React.FC = () => {
   const [isBackendConnected, setIsBackendConnected] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isCodePanelOpen, setIsCodePanelOpen] = useState(true);
 
-  // User Story-2: Metrik Modalı State
   const [isMetricsModalOpen, setIsMetricsModalOpen] = useState(false);
   const [codeMetrics, setCodeMetrics] = useState<CodeMetricsResponse | null>(null);
+
+  // User Story-3 & Story-4: RL Cover Rate & Test Sayısı State
+  const [isCoverageModalOpen, setIsCoverageModalOpen] = useState(false);
+  const [coverageResult, setCoverageResult] = useState<CoverageAnalysisResponse | null>(null);
+  const [isCoverageLoading, setIsCoverageLoading] = useState(false);
+  const [coverageError, setCoverageError] = useState<string | null>(null);
+  const coverageReqRef = useRef(0);
+
+  // Apply theme attribute to root html element and persist
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Storage unavailable
+    }
+  }, [theme]);
 
   const addToast = useCallback(
     (title: string, description?: string, type: ToastMessage['type'] = 'info') => {
@@ -70,7 +119,6 @@ const AppContent: React.FC = () => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  // Check health and load tasks
   useEffect(() => {
     async function init() {
       const healthy = await checkBackendHealth();
@@ -85,58 +133,127 @@ const AppContent: React.FC = () => {
     init();
   }, []);
 
-  // Update graph when code, mode, or direction changes
+  const customCodeRef = useRef(customCode);
+  useEffect(() => {
+    customCodeRef.current = customCode;
+  }, [customCode]);
+  const requestIdRef = useRef(0);
+
   const runAnalysis = useCallback(
-    async (codeToAnalyze: string, mode: GraphMode, dir: LayoutDirection) => {
+    async (codeToAnalyze: string, mode: GraphMode, dir: LayoutDirection): Promise<boolean> => {
+      const reqId = ++requestIdRef.current;
       setIsAnalyzing(true);
       setErrorMessage(null);
       try {
         const result = await analyzeCode(codeToAnalyze, mode, dir);
+        if (reqId !== requestIdRef.current) return false;
         setGraphData(result);
         setSelectedNode(null);
 
-        // User Story-2: Metrikleri arka planda güncelle
         fetchCodeMetrics(codeToAnalyze)
-          .then((m) => setCodeMetrics(m))
+          .then((m) => {
+            if (reqId === requestIdRef.current) {
+              setCodeMetrics(m);
+            }
+          })
           .catch(() => {});
+        return true;
       } catch (err: unknown) {
+        if (reqId !== requestIdRef.current) return false;
         const msg = err instanceof Error ? err.message : 'Grafik analizi sırasında hata oluştu.';
         setErrorMessage(msg);
         addToast('Analiz Hatası', msg, 'error');
+        return false;
       } finally {
-        setIsAnalyzing(false);
+        if (reqId === requestIdRef.current) {
+          setIsAnalyzing(false);
+        }
       }
     },
     [addToast]
   );
 
-  // Trigger analysis whenever task, custom code, mode, or direction changes
   useEffect(() => {
+    if (!isCustomMode && !activeTask) return;
     const code = isCustomMode
-      ? customCode
-      : activeTask?.canonical_solution || activeTask?.full_code || DEFAULT_CUSTOM_CODE;
-    runAnalysis(code, graphMode, direction);
+      ? customCodeRef.current
+      : activeTask?.full_code || activeTask?.canonical_solution || DEFAULT_CUSTOM_CODE;
+    void runAnalysis(code, graphMode, direction);
   }, [activeTask, isCustomMode, graphMode, direction, runAnalysis]);
 
-  const handleSelectTask = (task: Task) => {
+  const handleSelectTask = useCallback((task: Task) => {
     setActiveTask(task);
     setIsCustomMode(false);
     setSelectedNode(null);
-    addToast('Görev Seçildi', `${task.entry_point} (${task.task_id})`, 'info');
-  };
+    setCoverageResult(null);
+  }, []);
 
-  const handleAnalyzeCustom = () => {
-    runAnalysis(customCode, graphMode, direction);
-    addToast('Özel Kod Analiz Edildi', 'Grafik güncellendi', 'success');
-  };
+  const runCoverageAnalysis = useCallback(
+    async (params: {
+      source_code: string;
+      test_code: string;
+      entry_point?: string;
+      use_rl: boolean;
+      rl_episodes: number;
+    }) => {
+      const reqId = ++coverageReqRef.current;
+      setIsCoverageLoading(true);
+      setCoverageError(null);
+      try {
+        const data = await analyzeCoverageRL(params);
+        if (reqId !== coverageReqRef.current) return;
+        setCoverageResult(data);
+      } catch (err: unknown) {
+        if (reqId !== coverageReqRef.current) return;
+        const msg =
+          err instanceof Error ? err.message : 'RL Cover Rate analizi sırasında hata oluştu.';
+        setCoverageError(msg);
+        addToast('Coverage Hatası', msg, 'error');
+      } finally {
+        if (reqId === coverageReqRef.current) {
+          setIsCoverageLoading(false);
+        }
+      }
+    },
+    [addToast]
+  );
 
-  const handleFitView = () => {
-    fitView({ padding: 0.2, duration: 400 });
-  };
+  const handleOpenCoverage = useCallback(() => {
+    setIsCoverageModalOpen(true);
+    if (!coverageResult && !isCoverageLoading) {
+      const src = isCustomMode
+        ? customCodeRef.current
+        : activeTask?.full_code || DEFAULT_CUSTOM_CODE;
+      const tst = isCustomMode ? '' : activeTask?.test || '';
+      const ep = isCustomMode ? undefined : activeTask?.entry_point;
+      void runCoverageAnalysis({
+        source_code: src,
+        test_code: tst,
+        entry_point: ep,
+        use_rl: true,
+        rl_episodes: 25,
+      });
+    }
+  }, [coverageResult, isCoverageLoading, isCustomMode, activeTask, runCoverageAnalysis]);
 
-  const handleResetView = () => {
-    setViewport({ x: 0, y: 0, zoom: 1 }, { duration: 400 });
-  };
+  const handleAnalyzeCustom = useCallback(async () => {
+    const ok = await runAnalysis(customCodeRef.current, graphMode, direction);
+    if (ok) {
+      addToast('Özel Kod Analiz Edildi', 'Grafik ve metrikler güncellendi', 'success');
+    }
+  }, [runAnalysis, graphMode, direction, addToast]);
+
+  const handleFitView = useCallback(() => {
+    fitView({ padding: 0.14, maxZoom: 1.15, duration: 350 });
+  }, [fitView]);
+
+  const handleResetView = useCallback(() => {
+    setViewport({ x: 0, y: 0, zoom: 1 }, { duration: 350 });
+  }, [setViewport]);
+
+  const handleCloseInspector = useCallback(() => setSelectedNode(null), []);
+  const handleCloseMetrics = useCallback(() => setIsMetricsModalOpen(false), []);
+  const handleCloseCoverage = useCallback(() => setIsCoverageModalOpen(false), []);
 
   const handleExport = async (format: 'png' | 'svg' | 'json') => {
     const taskName = isCustomMode ? 'custom_code' : activeTask?.entry_point || 'graph';
@@ -146,18 +263,18 @@ const AppContent: React.FC = () => {
       exportAsJson(graphData, filename);
       addToast('Dışa Aktarıldı', `${filename}.json indirildi`, 'success');
     } else if (format === 'png') {
-      addToast('PNG Hazırlanıyor...', 'Görsel işleniyor', 'info');
+      addToast('PNG Hazırlanıyor', 'Görsel işleniyor', 'info');
       const success = await exportAsPng(filename);
       if (success) {
-        addToast('Dışa Aktarıldı', `${filename}.png başarıyla kaydedildi`, 'success');
+        addToast('Dışa Aktarıldı', `${filename}.png kaydedildi`, 'success');
       } else {
         addToast('Hata', 'PNG dışa aktarımı başarısız oldu', 'error');
       }
     } else if (format === 'svg') {
-      addToast('SVG Hazırlanıyor...', 'Vektör işleniyor', 'info');
+      addToast('SVG Hazırlanıyor', 'Vektör işleniyor', 'info');
       const success = await exportAsSvg(filename);
       if (success) {
-        addToast('Dışa Aktarıldı', `${filename}.svg başarıyla kaydedildi`, 'success');
+        addToast('Dışa Aktarıldı', `${filename}.svg kaydedildi`, 'success');
       } else {
         addToast('Hata', 'SVG dışa aktarımı başarısız oldu', 'error');
       }
@@ -171,7 +288,11 @@ const AppContent: React.FC = () => {
     }
   };
 
-  const activeTaskName = isCustomMode
+  const activeTaskId = isCustomMode ? null : activeTask?.task_id || null;
+  const activeTaskTitle = isCustomMode
+    ? 'Özel Python Betiği'
+    : activeTask?.entry_point || 'Yükleniyor...';
+  const activeTaskFullTitle = isCustomMode
     ? 'Özel Python Betiği'
     : activeTask
     ? `${activeTask.entry_point} (${activeTask.task_id})`
@@ -180,93 +301,104 @@ const AppContent: React.FC = () => {
   const selectedNodeData = selectedNode?.data as GraphNodeData | null;
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
-      {/* Top Header */}
+    <div className="flex flex-col h-dvh w-screen overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <Header
         mode={graphMode}
-        onModeChange={(newMode) => {
-          setGraphMode(newMode);
-          addToast(
-            'Mod Değiştirildi',
-            newMode === 'cfg'
-              ? 'Kontrol Akış Grafiği (CFG) aktif'
-              : 'Soyut Sözdizim Ağacı (AST) aktif',
-            'info'
-          );
-        }}
-        direction={direction}
-        onDirectionChange={(newDir) => {
-          setDirection(newDir);
-          addToast(
-            'Yerleşim Yönü',
-            newDir === 'TB' ? 'Yukarıdan Aşağıya (TB)' : 'Soldan Sağa (LR)',
-            'info'
-          );
-        }}
-        onFitView={handleFitView}
-        onResetView={handleResetView}
+        onModeChange={setGraphMode}
         onExport={handleExport}
-        metrics={graphData.metrics}
-        activeTaskName={activeTaskName}
+        activeTaskId={activeTaskId}
+        activeTaskTitle={activeTaskTitle}
         isBackendConnected={isBackendConnected}
         onOpenMetrics={() => setIsMetricsModalOpen(true)}
+        maintainabilityRank={codeMetrics?.maintainability_rank}
+        cyclomaticComplexity={codeMetrics?.cyclomatic_complexity}
+        onOpenCoverage={handleOpenCoverage}
+        coverRate={coverageResult?.cover_rate}
+        totalTests={coverageResult?.total_tests}
+        isSidebarOpen={isSidebarOpen}
+        onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
+        isCodePanelOpen={isCodePanelOpen}
+        onToggleCodePanel={() => setIsCodePanelOpen((v) => !v)}
+        theme={theme}
+        onThemeChange={setTheme}
       />
 
-      {/* Main Workspace Split */}
-      <div className="flex-1 flex overflow-hidden relative">
-        {/* Left Sidebar */}
-        <Sidebar
-          tasks={tasks}
-          activeTask={activeTask}
-          onSelectTask={handleSelectTask}
-          customCode={customCode}
-          onCustomCodeChange={setCustomCode}
-          onAnalyzeCustomCode={handleAnalyzeCustom}
-          isCustomMode={isCustomMode}
-          onModeSwitch={(custom) => {
-            setIsCustomMode(custom);
-            setSelectedNode(null);
-          }}
-          isAnalyzing={isAnalyzing}
-          errorMessage={errorMessage}
-        />
+      <div className="flex-1 flex overflow-hidden relative min-h-0">
+        {isSidebarOpen && (
+          <Sidebar
+            tasks={tasks}
+            activeTask={activeTask}
+            onSelectTask={handleSelectTask}
+            customCode={customCode}
+            onCustomCodeChange={setCustomCode}
+            onAnalyzeCustomCode={handleAnalyzeCustom}
+            isCustomMode={isCustomMode}
+            onModeSwitch={(custom) => {
+              setIsCustomMode(custom);
+              setSelectedNode(null);
+            }}
+            isAnalyzing={isAnalyzing}
+            errorMessage={errorMessage}
+          />
+        )}
 
-        {/* Center: Graph Canvas */}
-        <main className="flex-1 h-full relative overflow-hidden bg-slate-950">
+        <main className="flex-1 h-full relative overflow-hidden min-w-0">
           <Canvas
             graphData={graphData}
             onSelectNode={setSelectedNode}
             selectedNodeId={selectedNode?.id}
+            direction={direction}
+            onDirectionChange={setDirection}
+            onFitView={handleFitView}
+            onResetView={handleResetView}
+            metrics={graphData.metrics}
+            isAnalyzing={isAnalyzing}
+            theme={theme}
           />
 
-          {/* Node Inspector Floating Panel */}
           <InspectorPanel
             selectedNodeId={selectedNode?.id || null}
             graphData={graphData}
             onSelectNodeById={handleSelectNodeById}
-            onClose={() => setSelectedNode(null)}
+            onClose={handleCloseInspector}
           />
         </main>
 
-        {/* Right: Code Viewer Panel */}
-        <CodePanel
-          task={activeTask}
-          customCode={customCode}
-          isCustomMode={isCustomMode}
-          selectedNodeData={selectedNodeData}
-          onCopyNotice={() => addToast('Kopyalandı', 'Kod panoya kopyalandı', 'success')}
-        />
+        {isCodePanelOpen && (
+          <CodePanel
+            task={activeTask}
+            customCode={customCode}
+            isCustomMode={isCustomMode}
+            selectedNodeData={selectedNodeData}
+            onCopyNotice={() => addToast('Kopyalandı', 'Kod panoya kopyalandı', 'success')}
+          />
+        )}
       </div>
 
-      {/* User Story-2: Metrik & Kalite Modalı */}
       <MetricsModal
         isOpen={isMetricsModalOpen}
-        onClose={() => setIsMetricsModalOpen(false)}
+        onClose={handleCloseMetrics}
         metrics={codeMetrics}
-        taskTitle={activeTaskName}
+        taskTitle={activeTaskFullTitle}
       />
 
-      {/* Toast Notification Layer */}
+      <CoverageModal
+        key={isCustomMode ? 'custom' : activeTask?.task_id || 'default'}
+        isOpen={isCoverageModalOpen}
+        onClose={handleCloseCoverage}
+        defaultSourceCode={
+          isCustomMode ? customCode : activeTask?.full_code || DEFAULT_CUSTOM_CODE
+        }
+        defaultTestCode={isCustomMode ? '' : activeTask?.test || ''}
+        defaultEntryPoint={isCustomMode ? undefined : activeTask?.entry_point}
+        taskTitle={activeTaskFullTitle}
+        result={coverageResult}
+        isLoading={isCoverageLoading}
+        error={coverageError}
+        onRunAnalysis={runCoverageAnalysis}
+        onNotify={addToast}
+      />
+
       <Toast toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
