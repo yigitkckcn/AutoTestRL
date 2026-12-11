@@ -5,7 +5,9 @@
 > **Tamamlanan Aşamalar:**  
 > - ✅ **User Story-1:** HumanEval Graph (CFG & AST) Görselleştirme Altyapısı (10 Puan)  
 > - ✅ **User Story-2:** Radon & Halstead ile 16+ Kod Metriği, Kiviyat Diyagramı ve Blok Histogramı (10 Puan)  
-> - ✅ **Yazılım Kalite & Mimari:** N-Katmanlı Mimari, Singleton/Strategy/Factory/Builder Kalıpları, 20 White-Box Testi
+> - ✅ **User Story-3:** Tabular Q-Learning RL Ajanı ile Cover Rate Hesabı — LLM Kullanmadan (10 Puan)  
+> - ✅ **User Story-4:** Cover Rate, Test Sayısı, Emma/ReSharper Kapsama Tablosu ve RL Q-Tablo Gösterimi (10 Puan)  
+> - ✅ **Yazılım Kalite & Mimari:** N-Katmanlı Mimari, Singleton/Strategy/Factory/Builder Kalıpları, 26 White-Box Testi
 
 ---
 
