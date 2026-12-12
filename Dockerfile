@@ -19,9 +19,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Python bağımlılıkları (yalnızca wheel; kurulum betikleri çalıştırılmaz)
-COPY requirements.txt .
-RUN pip install --no-cache-dir --only-binary :all: -r requirements.txt
+# Python bağımlılıkları (hash ile kilitli; yalnızca wheel, kurulum betikleri çalıştırılmaz)
+COPY requirements.lock .
+RUN pip install --no-cache-dir --only-binary :all: --require-hashes -r requirements.lock
 
 # Uygulama kodları ve veri seti
 COPY backend/ ./backend/

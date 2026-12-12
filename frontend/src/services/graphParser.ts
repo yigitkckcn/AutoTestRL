@@ -33,6 +33,88 @@ function prepareLines(code: string): CodeLine[] {
   return result;
 }
 
+function isIdentifier(text: string): boolean {
+  if (text.length === 0) return false;
+
+  const first = text.charCodeAt(0);
+  const firstOk =
+    (first >= 65 && first <= 90) ||
+    (first >= 97 && first <= 122) ||
+    first === 95;
+  if (!firstOk) return false;
+
+  for (let i = 1; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    const ok =
+      (code >= 65 && code <= 90) ||
+      (code >= 97 && code <= 122) ||
+      (code >= 48 && code <= 57) ||
+      code === 95;
+    if (!ok) return false;
+  }
+  return true;
+}
+
+interface FunctionSignature {
+  name: string;
+  args: string;
+  returnType: string;
+}
+
+function isWhitespace(ch: string): boolean {
+  return ch === ' ' || ch === '\t';
+}
+
+/**
+ * `def name(args) -> return:` satırını düzenli ifade kullanmadan ayrıştırır.
+ * Geri izlemeye (backtracking) dayalı süper doğrusal regex'leri önler.
+ */
+function parseFunctionSignature(trimmed: string): FunctionSignature | null {
+  if (!trimmed.startsWith('def')) return null;
+  if (trimmed.length > 3 && !isWhitespace(trimmed[3])) return null;
+
+  let nameStart = 3;
+  while (nameStart < trimmed.length && isWhitespace(trimmed[nameStart])) {
+    nameStart += 1;
+  }
+
+  const openParen = trimmed.indexOf('(', nameStart);
+  if (openParen === -1) return null;
+
+  const name = trimmed.slice(nameStart, openParen).trim();
+  if (!isIdentifier(name)) return null;
+
+  let depth = 0;
+  let closeParen = -1;
+  for (let i = openParen; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (ch === '(') {
+      depth += 1;
+    } else if (ch === ')') {
+      depth -= 1;
+      if (depth === 0) {
+        closeParen = i;
+        break;
+      }
+    }
+  }
+  if (closeParen === -1) return null;
+
+  const args = trimmed.slice(openParen + 1, closeParen);
+
+  let returnType = '';
+  const rest = trimmed.slice(closeParen + 1);
+  const arrowIndex = rest.indexOf('->');
+  if (arrowIndex !== -1) {
+    const colonIndex = rest.indexOf(':', arrowIndex + 2);
+    if (colonIndex !== -1) {
+      returnType = rest.slice(arrowIndex + 2, colonIndex).trim();
+    }
+  }
+
+  return { name, args, returnType };
+}
+
 /**
  * Parses Python code to generate a Control Flow Graph (CFG)
  */
@@ -136,10 +218,10 @@ export function generateCFG(code: string): GraphData {
     if (t.startsWith('def ')) {
       // Function entry
       flushStatements(line.indent);
-      const match = t.match(/^def\s+([A-Za-z_]\w*)\s*\(([^)]*)\)(?:\s*->\s*([^:]*))?:/);
-      const fnName = match ? match[1] : 'function';
-      const fnArgs = match ? match[2] : '';
-      const fnReturn = match ? match[3] : '';
+      const signature = parseFunctionSignature(t);
+      const fnName = signature ? signature.name : 'function';
+      const fnArgs = signature ? signature.args : '';
+      const fnReturn = signature ? signature.returnType : '';
 
       blocks.push({
         id: getNextId('entry'),
@@ -498,9 +580,9 @@ export function generateAST(code: string): GraphData {
     let createdId: string | null = null;
 
     if (t.startsWith('def ')) {
-      const match = t.match(/^def\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/);
-      const fnName = match ? match[1] : 'func';
-      const args = match ? match[2] : '';
+      const signature = parseFunctionSignature(t);
+      const fnName = signature ? signature.name : 'func';
+      const args = signature ? signature.args : '';
 
       createdId = getAstId('FunctionDef');
       items.push({

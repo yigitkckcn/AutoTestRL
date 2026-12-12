@@ -12,8 +12,10 @@ from datetime import datetime
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 VENV_PYTHON = BASE_DIR / "venv" / "bin" / "python"
-if VENV_PYTHON.exists() and sys.executable != str(VENV_PYTHON):
-    os.execv(str(VENV_PYTHON), [str(VENV_PYTHON)] + sys.argv)
+if VENV_PYTHON.exists() and Path(sys.executable).resolve() != VENV_PYTHON.resolve():
+    # Sanal ortam Python'ı ile yeniden çalıştır.
+    # Kullanıcıdan gelen sys.argv doğrudan aktarılmaz (komut argümanı enjeksiyonunu önler).
+    os.execv(str(VENV_PYTHON), [str(VENV_PYTHON), str(Path(__file__).resolve())])
 
 # Eğer venv varsa onu, yoksa (GitHub Actions, Docker vb.) mevcut çalışan Python'ı kullan
 PYTHON_EXE = str(VENV_PYTHON) if VENV_PYTHON.exists() else sys.executable
