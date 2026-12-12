@@ -135,9 +135,8 @@ const AppContent: React.FC = () => {
         setActiveTask(loadedTasks[0]);
       }
     }
-    init();
+    void init();
   }, []);
-
   const customCodeRef = useRef(customCode);
   useEffect(() => {
     customCodeRef.current = customCode;

@@ -14,6 +14,8 @@ spec:
       labels:
         app: autotest-rl
     spec:
+      # Uygulama Kubernetes API'sine erişmediği için token otomatik bağlanmasın
+      automountServiceAccountToken: false
       containers:
       - name: autotest-rl
         image: yigitkckcn/autotest-rl:latest
@@ -24,9 +26,11 @@ spec:
           requests:
             memory: "256Mi"
             cpu: "250m"
+            ephemeral-storage: "128Mi"
           limits:
             memory: "512Mi"
             cpu: "500m"
+            ephemeral-storage: "512Mi"
         livenessProbe:
           httpGet:
             path: /api/health

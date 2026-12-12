@@ -7,6 +7,7 @@ kullanıcı + RL test paketine karşı çalıştırarak Mutation Score hesaplar.
 import ast
 import copy
 import json
+import math
 import subprocess
 import sys
 import textwrap
@@ -277,7 +278,8 @@ class ASTMutantGenerator:
                 if isinstance(node.value, int):
                     new_val = 1 if node.value == 0 else (0 if node.value == 1 else node.value + 1)
                 else:
-                    new_val = 1.0 if node.value == 0.0 else round(node.value + 1.0, 4)
+                    # Kayan noktalı sıfır karşılaştırmasında doğrudan eşitlik yerine tolerans kullan
+                    new_val = 1.0 if math.isclose(node.value, 0.0, abs_tol=1e-12) else round(node.value + 1.0, 4)
                 orig_s = _snippet(parent) if isinstance(parent, (ast.Compare, ast.BinOp, ast.Assign)) else _snippet(node)
                 def _mut_cnr(target, _tc, _nv=new_val):
                     target.value = _nv

@@ -152,7 +152,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
 
       {/* Code Lines */}
       <div
-        tabIndex={0}
+        role="region"
         aria-label="Kaynak kod satırları"
         className="flex-1 overflow-auto bg-[var(--bg-code)] py-2.5 font-mono text-[12px] select-text focus-ring"
       >

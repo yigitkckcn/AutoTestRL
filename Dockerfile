@@ -2,7 +2,7 @@
 FROM node:20-alpine AS frontend-builder
 WORKDIR /app/frontend
 COPY frontend/package*.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 COPY frontend/ ./
 RUN npm run build
 
@@ -19,9 +19,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Python bağımlılıkları
+# Python bağımlılıkları (yalnızca wheel; kurulum betikleri çalıştırılmaz)
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --only-binary :all: -r requirements.txt
 
 # Uygulama kodları ve veri seti
 COPY backend/ ./backend/
@@ -30,6 +30,12 @@ COPY run.py ./
 
 # Derlenmiş frontend statik dosyaları
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
+
+# Root olmayan kullanıcı ile çalıştır
+RUN groupadd --system appuser \
+    && useradd --system --gid appuser --home-dir /app --shell /usr/sbin/nologin appuser \
+    && chown -R appuser:appuser /app
+USER appuser
 
 EXPOSE 8000
 

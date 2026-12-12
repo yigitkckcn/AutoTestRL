@@ -225,17 +225,22 @@ export const BatchTestModal: React.FC<BatchTestModalProps> = ({
 
   return (
     <div
-      onClick={onClose}
       style={{ backgroundColor: 'var(--bg-backdrop)' }}
       className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-xs p-3 sm:p-4"
     >
+      <button
+        type="button"
+        aria-label="Pencereyi kapat"
+        tabIndex={-1}
+        onClick={onClose}
+        className="absolute inset-0 h-full w-full cursor-default"
+      />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="batch-modal-title"
-        onClick={(e) => e.stopPropagation()}
         style={{ boxShadow: 'var(--shadow-modal)' }}
-        className="modal-enter flex flex-col h-[92vh] max-h-[900px] w-full max-w-6xl rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-chrome)] overflow-hidden"
+        className="modal-enter relative flex flex-col h-[92vh] max-h-[900px] w-full max-w-6xl rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-chrome)] overflow-hidden"
       >
         {/* Header Bar */}
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5 bg-[var(--bg-chrome)] shrink-0 flex-wrap">

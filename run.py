@@ -40,7 +40,7 @@ def check_and_setup_venv():
     step("Python bağımlılıkları kontrol ediliyor...")
     req_file = BASE_DIR / "requirements.txt"
     if req_file.exists():
-        subprocess.check_call([str(PYTHON_EXE), "-m", "pip", "install", "-q", "-r", str(req_file)])
+        subprocess.check_call([str(PYTHON_EXE), "-m", "pip", "install", "-q", "--only-binary", ":all:", "-r", str(req_file)])
 
 
 def check_and_build_frontend():
@@ -49,7 +49,7 @@ def check_and_build_frontend():
         step("Frontend uygulaması ilk kez derleniyor...")
         if not (FRONTEND_DIR / "node_modules").exists():
             step("Node paketleri kuruluyor (npm install)...")
-            subprocess.check_call(["npm", "install"], cwd=str(FRONTEND_DIR), shell=IS_WINDOWS)
+            subprocess.check_call(["npm", "install", "--ignore-scripts"], cwd=str(FRONTEND_DIR), shell=IS_WINDOWS)
         step("Vite derlemesi yapılıyor (npm run build)...")
         subprocess.check_call(["npm", "run", "build"], cwd=str(FRONTEND_DIR), shell=IS_WINDOWS)
 

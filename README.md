@@ -7,7 +7,7 @@
 > - ✅ **User Story-2:** Radon & Halstead ile 16+ Kod Metriği, Kiviyat Diyagramı ve Blok Histogramı (10 Puan)  
 > - ✅ **User Story-3:** Tabular Q-Learning RL Ajanı ile Cover Rate Hesabı — LLM Kullanmadan (10 Puan)  
 > - ✅ **User Story-4:** Cover Rate, Test Sayısı, Emma/ReSharper Kapsama Tablosu ve RL Q-Tablo Gösterimi (10 Puan)  
-> - ✅ **Yazılım Kalite & Mimari:** N-Katmanlı Mimari, Singleton/Strategy/Factory/Builder Kalıpları, 26 White-Box Testi
+> - ✅ **Yazılım Kalite & Mimari:** N-Katmanlı Mimari, Singleton/Strategy/Factory/Builder Kalıpları, 51 Otomatik Test (White-Box + Selenium UI)
 
 ---
 
@@ -144,11 +144,24 @@ Notlandırma kriterlerinde yer alan White-Box test gereksinimine uygun olarak ka
 ./venv/bin/python -m pytest --cov=backend tests/ -v
 ```
 
-Toplam **20 adet birim ve entegrasyon testi** (%100 Başarı, **%80+ Kod Kapsamı**):
+Toplam **51 adet birim, entegrasyon ve UI testi** (%100 Başarı, **%85 Kod Kapsamı**):
+- `test_whitebox.py`: **xUnit/NUnit/JUnit muadili `unittest` sınıfları** ile 10 adet saf white-box testi. Belgedeki `HomeController.Register` örneğinde olduğu gibi denetleyiciler ve servisler **HTTP katmanı atlanarak doğrudan** çağrılır (WB-01 … WB-07).
+- `test_selenium_ui.py`: Gerçek Chrome üzerinde **3 adet Selenium uçtan uca testi** (ana sayfa, özel kod şablonu, arama + metrik modalı). Selenium/Chrome yoksa testler otomatik `skipped` olur.
 - `test_api.py`: Tüm FastAPI uç noktaları (Health, Dataset, Graph, Metrics).
 - `test_dataset.py`: Singleton repository, görev arama ve sayfalama.
 - `test_graph.py`: Factory, Strategy, CFG koşul dallanmaları (`True`/`False`), döngüler ve AST doğruluk testleri.
 - `test_metrics.py`: En az 10 metrik üretimi doğrulaması, Radon satır metrikleri, karmaşıklık, Halstead formülleri, Kiviyat ve Blok Histogram testleri.
+- `test_coverage_rl.py`, `test_story5_quality.py`, `test_story6_batch.py`: Story-3 – Story-6 RL, mutasyon ve toplu test senaryoları.
+
+White-Box test paketi tek başına şu komutlarla da çalıştırılabilir:
+
+```bash
+./venv/bin/python -m pytest tests/test_whitebox.py -v      # 10 test
+./venv/bin/python -m unittest tests.test_whitebox -v       # xUnit tarzı
+./venv/bin/python -m pytest tests/test_selenium_ui.py -v   # 3 Selenium testi
+```
+
+Ayrıntılı test case tablosu ve sonuç raporu: [`docs/WHITE_BOX_TEST_RAPORU.md`](docs/WHITE_BOX_TEST_RAPORU.md)
 
 ---
 

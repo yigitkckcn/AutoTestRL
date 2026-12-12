@@ -136,7 +136,7 @@ export function generateCFG(code: string): GraphData {
     if (t.startsWith('def ')) {
       // Function entry
       flushStatements(line.indent);
-      const match = t.match(/def\s+([a-zA-Z0-9_]+)\s*\((.*?)\)(?:\s*->\s*(.*?))?:/);
+      const match = t.match(/^def\s+([A-Za-z_]\w*)\s*\(([^)]*)\)(?:\s*->\s*([^:]*))?:/);
       const fnName = match ? match[1] : 'function';
       const fnArgs = match ? match[2] : '';
       const fnReturn = match ? match[3] : '';
@@ -498,7 +498,7 @@ export function generateAST(code: string): GraphData {
     let createdId: string | null = null;
 
     if (t.startsWith('def ')) {
-      const match = t.match(/def\s+([a-zA-Z0-9_]+)\s*\((.*?)\)/);
+      const match = t.match(/^def\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/);
       const fnName = match ? match[1] : 'func';
       const args = match ? match[2] : '';
 
