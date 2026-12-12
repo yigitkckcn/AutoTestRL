@@ -144,9 +144,9 @@ Notlandırma kriterlerinde yer alan White-Box test gereksinimine uygun olarak ka
 ./venv/bin/python -m pytest --cov=backend tests/ -v
 ```
 
-Toplam **51 adet birim, entegrasyon ve UI testi** (%100 Başarı, **%85 Kod Kapsamı**):
-- `test_whitebox.py`: **xUnit/NUnit/JUnit muadili `unittest` sınıfları** ile 10 adet saf white-box testi. Belgedeki `HomeController.Register` örneğinde olduğu gibi denetleyiciler ve servisler **HTTP katmanı atlanarak doğrudan** çağrılır (WB-01 … WB-07).
-- `test_selenium_ui.py`: Gerçek Chrome üzerinde **3 adet Selenium uçtan uca testi** (ana sayfa, özel kod şablonu, arama + metrik modalı). Selenium/Chrome yoksa testler otomatik `skipped` olur.
+Toplam **51 adet birim, entegrasyon ve UI testi** (%100 Başarı, **%86 Kod Kapsamı**):
+- `test_whitebox.py`: **xUnit/NUnit/JUnit muadili `unittest` sınıfları** ile 10 adet saf white-box testi. Belgedeki `HomeController.Register` örneğinde olduğu gibi denetleyiciler ve servisler **HTTP katmanı atlanarak doğrudan** çağrılır (WB-01 … WB-10).
+- `test_selenium_ui.py`: Gerçek Chrome üzerinde **3 adet Selenium uçtan uca testi** (ana sayfa + backend bağlantısı, hazır şablonla graf üretimi, koyu tema + metrikler penceresi). Selenium/Chrome yoksa testler otomatik `skipped` olur.
 - `test_api.py`: Tüm FastAPI uç noktaları (Health, Dataset, Graph, Metrics).
 - `test_dataset.py`: Singleton repository, görev arama ve sayfalama.
 - `test_graph.py`: Factory, Strategy, CFG koşul dallanmaları (`True`/`False`), döngüler ve AST doğruluk testleri.
@@ -174,9 +174,9 @@ Hocaya veya jüriye tek komutla SonarQube & Source Monitor kalite skorunu göste
 ./scripts/quality_audit.py
 ```
 Bu betik:
-- Testleri ve test kapsamını (%80.36) ölçer,
+- Testleri ve test kapsamını (%85.6) ölçer,
 - Radon CC ve MI değerlerini çıkarır,
-- SonarQube kalite skorunu hesaplar (**89.4 / 100 - Grade A**),
+- SonarQube kalite skorunu hesaplar (**81.8 / 100 - Grade B**),
 - Tarayıcıda açılmaya hazır görsel **`reports/quality_audit_report.html`** paneli üretir.
 
 ### 2. GitHub Actions CI/CD Pipeline
