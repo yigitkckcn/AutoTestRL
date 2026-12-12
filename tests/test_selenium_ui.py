@@ -12,6 +12,7 @@ Senaryolar:
   * UI-01  Ana sayfa yüklenir, backend bağlantısı kurulur ve görev listesi gelir
   * UI-02  "Özel Kod" modunda hazır şablon seçilip graf başarıyla üretilir
   * UI-03  Koyu tema değişimi ve metrikler penceresinin açılıp kapanması
+  * UI-04  RL Coverage penceresi açılır ve canlı Cover Rate sonucu görüntülenir
 
 Selenium veya Chrome kurulu değilse testler hata vermek yerine atlanır.
 """
@@ -237,6 +238,45 @@ class SeleniumUITest(unittest.TestCase):
             )
         )
         self.assertIn("Yazılım Metrikleri", dialog.text)
+
+        close_button = dialog.find_element(By.CSS_SELECTOR, "button[aria-label='Kapat']")
+        close_button.click()
+        self.wait.until(EC.invisibility_of_element(dialog))
+
+    def test_ui04_rl_coverage_modal_displays_cover_rate(self):
+        """UI-04: RL Coverage penceresi açılmalı, Cover Rate sonucunu göstermeli ve kapanmalı."""
+        self.driver.get(self.base_url)
+
+        self.wait.until(
+            EC.presence_of_element_located(
+                (By.XPATH, "//button[contains(., 'has_close_elements')]")
+            )
+        )
+
+        rl_button = self.wait.until(
+            EC.element_to_be_clickable(
+                (By.XPATH, "//button[contains(., 'RL Coverage')]")
+            )
+        )
+        rl_button.click()
+
+        dialog = self.wait.until(
+            EC.visibility_of_element_located(
+                (
+                    By.CSS_SELECTOR,
+                    "div[role='dialog'][aria-labelledby='coverage-modal-title']",
+                )
+            )
+        )
+        self.wait.until(
+            lambda _: (
+                "RL Cover Rate" in dialog.text
+                and "Cover Rate" in dialog.text
+                and "Test Sayısı" in dialog.text
+            )
+        )
+        self.assertIn("Cover Rate", dialog.text)
+        self.assertIn("Test Sayısı", dialog.text)
 
         close_button = dialog.find_element(By.CSS_SELECTOR, "button[aria-label='Kapat']")
         close_button.click()

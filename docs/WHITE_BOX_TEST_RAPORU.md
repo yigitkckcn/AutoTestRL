@@ -3,7 +3,7 @@
 **Proje:** AutoTest-RL — Otomatik TestCase ve Kod Graf Analizörü  
 **Kapsam:** Beyaz kutu (white-box) birim testleri + Selenium uçtan uca arayüz testleri  
 **Tarih:** 12 Aralık 2026  
-**Sonuç:** 51 testin tamamı geçti (%100), backend kod kapsamı **%86**
+**Sonuç:** 60/60 backend testi (%100, backend satır kapsamı **%95**) ve 26/26 frontend testi (%100, frontend satır kapsamı **%94.53**) geçti.
 
 ---
 
@@ -71,11 +71,14 @@ böylece geliştirme sunucusuyla çakışma yaşanmaz.
 | WB-08 | `test_wb08_line_and_complexity_metrics` | `metric_controller.analyze_metrics` | `def add(a, b): return a + b` | `LOC ≥ 2`, `SLOC ≥ 2`, `CC=1`, derece `A`, 5 Kiviyat ekseni, ≥ 10 metrik kartı | ✅ |
 | WB-09 | `test_wb09_coverage_rate_is_consistent` | `coverage_controller.analyze_coverage` | `add` fonksiyonu + `assert add(1, 2) == 3` | `cover_rate ∈ [0, 100]`; `covered + uncovered == total_executable`; `total_tests ≥ 1` | ✅ |
 | WB-10 | `test_wb10_quality_metrics_within_bounds` | `quality_controller.analyze_test_quality` | Aynı kaynak + test, `max_mutants=5` | `mutation_score` ve `compilation_rate` ∈ `[0, 100]`; `test_quality` dolu | ✅ |
+| WB-11 | `test_wb11_rl_coverage_qlearning_executes` | `coverage_controller.analyze_coverage` | `if/else` (`sign`), `use_rl=True`, `rl_episodes=10` | `rl_enabled=True`, `rl_episodes_run ≥ 1`, `cover_rate ≥ baseline_cover_rate`, satır toplamı tutarlı | ✅ |
+| WB-12 | `test_wb12_batch_datasets_and_unknown_404` | `batch_controller.list_benchmark_datasets` & `list_dataset_tasks` | `list_benchmark_datasets()` ve `"olmayan_veri_seti"` | 4 veri seti + Dateleake denetimi; bilinmeyen veri setinde `HTTPException(404)` | ✅ |
 
 ### Testlerin kapsadığı katmanlar
 
-- **Controller katmanı:** `dataset_controller`, `graph_controller`,
-  `metric_controller`, `coverage_controller`, `quality_controller`
+- **Controller katmanı (6/6):** `dataset_controller`, `graph_controller`,
+  `metric_controller`, `coverage_controller`, `quality_controller`,
+  `batch_controller`
 - **Service katmanı:** `DatasetService`, `MetricService`, `CoverageService`,
   `TestQualityService`, `MutationService`
 - **Repository / model katmanı:** dolaylı olarak (DTO alanları ve sayfalama
@@ -91,6 +94,7 @@ böylece geliştirme sunucusuyla çakışma yaşanmaz.
 | UI-01 | `test_ui01_homepage_loads_and_backend_connects` | Ana sayfayı aç | Sayfa başlığı `AutoTest-RL`; marka görünür; `API` bağlantı göstergesi; `has_close_elements` görev düğmesi backend'den yüklendi | ✅ |
 | UI-02 | `test_ui02_preset_selection_generates_graph` | "Özel Kod" sekmesi → "İkili Arama (Binary Search)" şablonu → "Grafiği Oluştur" | Metin alanında `def binary_search` ve `while left <= right`; React Flow `.react-flow__node` düğümleri oluştu | ✅ |
 | UI-03 | `test_ui03_theme_toggle_and_metrics_modal` | "Koyu" tema → "Metrikler" → "Kapat" | `html[data-theme="dark"]`; `metrics-modal-title` başlıklı dialog; başlık metni; kapatınca dialog kaybolur | ✅ |
+| UI-04 | `test_ui04_rl_coverage_modal_displays_cover_rate` | Ana sayfa → "RL Coverage" → "Kapat" | `coverage-modal-title` başlıklı dialog açılır; canlı `"RL Cover Rate"`, `"Cover Rate"` ve `"Test Sayısı"` metinleri görünür; kapatınca kaybolur | ✅ |
 
 Selenium testleri; gerçek sunucu, gerçek tarayıcı ve gerçek API çağrıları
 kullandığı için entegrasyon katmanını da uçtan uca doğrular.
@@ -122,32 +126,41 @@ kullandığı için entegrasyon katmanını da uçtan uca doğrular.
 
 ```text
 $ ./venv/bin/python -m pytest tests/ -q
-51 passed, 1 warning in ~9s
+60 passed, 1 warning in ~12s
 
 $ ./venv/bin/python -m pytest --cov=backend --cov-report=term tests/ -q
-TOTAL   2381   343   86%
+TOTAL   2381   129   95%
+
+$ cd frontend && npm run test:coverage
+Test Files  4 passed (4) · Tests  26 passed (26) · Lines: %94.53
 ```
 
 | Metrik | Değer |
 |---|---|
-| Toplam test | 51 |
-| Geçen test | 51 (%100) |
-| White-box testi | 10 |
-| Selenium UI testi | 3 |
-| Backend satır kapsamı | %86 (2381 ifadeden 2038'i) |
-| Ortalama çalışma süresi | ~9 saniye |
+| Toplam backend testi | 60 |
+| Geçen backend testi | 60 (%100) |
+| White-box testi | 12 (`WB-01` … `WB-12`) |
+| Selenium UI testi | 4 (`UI-01` … `UI-04`) |
+| Backend satır kapsamı | %95 (2381 ifadeden 2252'si) |
+| Toplam frontend testi (Vitest) | 26 (4/4 dosya geçti, %94.53 satır kapsamı) |
+| Ortalama backend çalışma süresi | ~12 saniye |
 
 ### Öne çıkan kapsam değerleri
 
 | Modül | Kapsam |
 |---|---|
 | `controllers/dataset_controller.py` | %100 |
+| `services/dataset_service.py` | %100 |
+| `services/metric_service.py` | %100 |
+| `services/rl_agent.py` | %98 |
+| `services/graph/cfg_generator.py` | %98 |
+| `services/graph/ast_generator.py` | %97 |
 | `services/batch_test_service.py` | %94 |
 | `services/coverage_service.py` | %94 |
+| `controllers/batch_controller.py` | %93 |
 | `services/mutation_service.py` | %92 |
 | `services/test_quality_service.py` | %88 |
 | `repositories/benchmark_repository.py` | %86 |
-| `services/metric_service.py` | %77 |
 
 > Not: Tek uyarı, üçüncü taraf `starlette.testclient` bileşeninden gelen
 > `httpx` deprecation uyarısıdır; proje koduna ait değildir.
@@ -177,11 +190,12 @@ TOTAL   2381   343   86%
 
 ## 8. Değerlendirme
 
-- Ölçütte istenen **en az 3 test case** şartı, 10 white-box + 3 Selenium
+- Ölçütte istenen **en az 3 test case** şartı, 12 white-box + 4 Selenium
   senaryosuyla fazlasıyla karşılanmıştır.
 - White-box testleri denetleyici ve servisleri doğrudan çağırarak HTTP
   katmanından bağımsız, hızlı ve deterministik çalışır.
 - Selenium testleri gerçek tarayıcıda gerçek kullanıcı akışlarını doğrulayarak
   arayüz regresyonlarını yakalar.
-- Test paketi CI hattına (`.github/workflows/ci.yml`) bağlıdır; her push ve
-  pull request'te otomatik çalışır ve kapsam raporu üretir.
+- Test paketi CI hatlarına (`.github/workflows/ci.yml` ve `.github/workflows/main.yml`)
+  bağlıdır; her push ve pull request'te otomatik çalışır, backend + frontend
+  kapsam raporlarını üretir ve SonarCloud analizini besler.

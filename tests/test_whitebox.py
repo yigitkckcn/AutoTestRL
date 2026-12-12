@@ -12,8 +12,8 @@ Kapsam:
   * WB-01..WB-03  Veri seti denetleyicisi (sayfalama, arama, 404)
   * WB-04..WB-06  Graf denetleyicisi (boş kod, CFG, AST)
   * WB-07..WB-08  Metrik denetleyicisi (boş kod, satır/karmaşıklık metrikleri)
-  * WB-09         Coverage denetleyicisi (kapsama oranı tutarlılığı)
-  * WB-10         Kalite denetleyicisi (mutation/derleme oranı sınırları)
+  * WB-09..WB-11  Coverage ve kalite denetleyicileri (kapsam, RL Q-Learning, mutation)
+  * WB-12         Toplu test denetleyicisi (4 veri seti, Dateleake denetimi, 404)
 
 Testler çalıştırılırken ağ erişimi veya çalışan bir sunucu gerekmez.
 """
@@ -23,6 +23,7 @@ import unittest
 from fastapi import HTTPException
 
 from backend.controllers import (
+    batch_controller,
     coverage_controller,
     dataset_controller,
     graph_controller,
@@ -213,6 +214,49 @@ class CoverageAndQualityWhiteBoxTest(unittest.TestCase):
         self.assertGreaterEqual(result.test_execution_time_ms, 0.0)
         self.assertIsNotNone(result.test_quality)
         self.assertGreaterEqual(result.total_tests, 1)
+
+    def test_wb11_rl_coverage_qlearning_executes(self):
+        """WB-11: RL (Tabular Q-Learning) modu aktifken Cover Rate ve bölüm sayısı doğrulanmalı."""
+        result = coverage_controller.analyze_coverage(
+            CoverageAnalyzeRequest(
+                source_code=IF_ELSE_SOURCE,
+                test_code="assert sign(5) == 1\n",
+                entry_point="sign",
+                use_rl=True,
+                rl_episodes=10,
+                include_story5=False,
+            )
+        )
+
+        self.assertTrue(result.rl_enabled)
+        self.assertGreaterEqual(result.rl_episodes_run, 1)
+        self.assertGreaterEqual(result.cover_rate, result.baseline_cover_rate)
+        self.assertEqual(
+            result.covered_count + result.uncovered_count,
+            result.total_executable,
+        )
+        self.assertGreaterEqual(result.total_tests, 1)
+
+
+class BatchControllerWhiteBoxTest(unittest.TestCase):
+    """WB-12: BatchController birim testleri (Story-6)."""
+
+    def test_wb12_batch_datasets_and_unknown_404(self):
+        """WB-12: 4 benchmark veri seti ve Dateleake raporu dönmeli; bilinmeyen set 404 üretmeli."""
+        res = batch_controller.list_benchmark_datasets()
+
+        self.assertEqual(len(res.datasets), 4)
+        self.assertIsNotNone(res.leakage_check)
+        dataset_ids = {d.id for d in res.datasets}
+        self.assertEqual(
+            dataset_ids,
+            {"TestGenEvalLite", "TestGenEval", "HumanEval", "67_Python_Code_Small_DataSet"},
+        )
+
+        with self.assertRaises(HTTPException) as ctx:
+            batch_controller.list_dataset_tasks("olmayan_veri_seti", limit=5)
+
+        self.assertEqual(ctx.exception.status_code, 404)
 
 
 if __name__ == "__main__":
