@@ -96,6 +96,26 @@ describe('graphParser (generateCFG & generateAST)', () => {
     expect(ast.nodes.some((n) => n.data.astType === 'Return')).toBe(true);
     expect(ast.nodes.some((n) => n.data.astType === 'Expr')).toBe(true);
   });
+
+  it('handles tabs, nested signature annotations, and malformed def lines safely', () => {
+    const edgeCasePython = [
+      'def _Calc2(x=(1, 2)) -> int:',
+      '\tif x:',
+      '\t\treturn 1',
+      'def ():',
+      'def 1bad():',
+      'def bad-name():',
+      'def no_parens:',
+      'def unclosed(a:',
+      'def no_colon(a) -> int',
+      'definit = 1',
+    ].join('\n');
+
+    const cfg = generateCFG(edgeCasePython);
+    const ast = generateAST(edgeCasePython);
+    expect(cfg.nodes.some((n) => n.data.label.includes('_Calc2'))).toBe(true);
+    expect(ast.nodes.some((n) => n.data.astType === 'FunctionDef')).toBe(true);
+  });
 });
 
 describe('dagreLayout', () => {
@@ -164,16 +184,20 @@ describe('pythonHighlight', () => {
       '    Multi-line doc',
       '    """',
       '    \'\'\'Single doc\'\'\'',
+      '    x = """inline"""',
+      '    y = """open',
+      'close"""',
       '    # inline comment',
-      '    val = len(items) + 3.14',
+      '    val = len(items) + 3.14 + 42.',
       '    msg = "hello"',
+      '    escaped = "a\\"b"',
       '',
       '    return True',
     ].join('\n');
 
     const lines = highlightPythonCode(code);
-    expect(lines).toHaveLength(11);
-    expect(lines[9]).toEqual([' ']);
+    expect(lines).toHaveLength(15);
+    expect(lines[13]).toEqual([' ']);
   });
 });
 

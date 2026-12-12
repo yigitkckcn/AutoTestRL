@@ -346,11 +346,47 @@ describe('App integration flow', () => {
     });
     fireEvent.click(screen.getByLabelText('Kapat'));
 
-    // Export JSON
+    // Canvas view controls (fitView & resetView)
+    fireEvent.click(screen.getByText('Sığdır'));
+    fireEvent.click(screen.getByText('Sıfırla'));
+
+    // Export JSON, PNG, and SVG
     fireEvent.click(screen.getByText('Dışa Aktar'));
     fireEvent.click(screen.getByText('JSON Veri'));
     await waitFor(() => {
       expect(screen.getByText('Dışa Aktarıldı')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText('Dışa Aktar'));
+    fireEvent.click(screen.getByText('PNG Görsel'));
+    await waitFor(() => {
+      expect(screen.getAllByText('Dışa Aktarıldı')).toHaveLength(2);
+    });
+
+    fireEvent.click(screen.getByText('Dışa Aktar'));
+    fireEvent.click(screen.getByText('SVG Vektör'));
+    await waitFor(() => {
+      expect(screen.getAllByText('Dışa Aktarıldı')).toHaveLength(3);
+    });
+
+    // Toggle sidebar and code panel visibility
+    fireEvent.click(screen.getByLabelText('Sol paneli gizle'));
+    fireEvent.click(screen.getByLabelText('Sol paneli göster'));
+    fireEvent.click(screen.getByLabelText('Kod panelini gizle'));
+    fireEvent.click(screen.getByLabelText('Kod panelini göster'));
+
+    // Copy code notice
+    fireEvent.click(screen.getByLabelText('Kodu kopyala'));
+    await waitFor(() => {
+      expect(screen.getByText('Kopyalandı')).toBeInTheDocument();
+    });
+
+    // Custom code mode & analyze
+    fireEvent.click(screen.getByText('Özel Kod'));
+    const analyzeBtn = await screen.findByText('Grafiği Oluştur');
+    fireEvent.click(analyzeBtn);
+    await waitFor(() => {
+      expect(screen.getByText('Özel Kod Analiz Edildi')).toBeInTheDocument();
     });
 
     // Switch theme

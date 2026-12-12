@@ -222,6 +222,10 @@ describe('Canvas, InspectorPanel & Toast', () => {
       />
     );
     expect(screen.getByText('12')).toBeInTheDocument();
+
+    // Fallback fitView / resetView handlers when callbacks are omitted
+    fireEvent.click(screen.getByText('Sığdır'));
+    fireEvent.click(screen.getByText('Sıfırla'));
   });
 
   it('renders InspectorPanel, navigates edges, and closes on button or Escape', () => {
