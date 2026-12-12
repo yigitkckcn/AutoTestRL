@@ -255,11 +255,11 @@ const AppContent: React.FC = () => {
   }, [runAnalysis, graphMode, direction, addToast]);
 
   const handleFitView = useCallback(() => {
-    fitView({ padding: 0.14, maxZoom: 1.15, duration: 350 });
+    void fitView({ padding: 0.14, maxZoom: 1.15, duration: 350 });
   }, [fitView]);
 
   const handleResetView = useCallback(() => {
-    setViewport({ x: 0, y: 0, zoom: 1 }, { duration: 350 });
+    void setViewport({ x: 0, y: 0, zoom: 1 }, { duration: 350 });
   }, [setViewport]);
 
   const handleCloseInspector = useCallback(() => setSelectedNode(null), []);

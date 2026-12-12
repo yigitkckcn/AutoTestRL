@@ -123,7 +123,7 @@ export const Canvas: React.FC<CanvasProps> = ({
     setEdges(formattedEdges);
 
     const timer = setTimeout(() => {
-      fitView({ padding: 0.14, maxZoom: 1.15, duration: 350 });
+      void fitView({ padding: 0.14, maxZoom: 1.15, duration: 350 });
     }, 60);
 
     return () => clearTimeout(timer);
@@ -176,7 +176,7 @@ export const Canvas: React.FC<CanvasProps> = ({
     if (onFitView) {
       onFitView();
     } else {
-      fitView({ padding: 0.14, maxZoom: 1.15, duration: 300 });
+      void fitView({ padding: 0.14, maxZoom: 1.15, duration: 300 });
     }
   }, [onFitView, fitView]);
 
@@ -184,7 +184,7 @@ export const Canvas: React.FC<CanvasProps> = ({
     if (onResetView) {
       onResetView();
     } else {
-      fitView({ padding: 0.14, maxZoom: 1.15, duration: 300 });
+      void fitView({ padding: 0.14, maxZoom: 1.15, duration: 300 });
     }
   }, [onResetView, fitView]);
 
