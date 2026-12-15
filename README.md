@@ -1,190 +1,253 @@
-# AutoTest-RL: Otomatik TestCase ve Kod Graf Analizörü
+# AutoTest-RL: Reinforcement Learning ile Otomatik TestCase ve Kod Graf Analizörü
 
 > **Ders:** Yazılım Sınama  
 > **Proje:** Reinforcement Learning ile Otomatik TestCase Hazırlama  
-> **Tamamlanan Aşamalar:**  
-> - ✅ **User Story-1:** HumanEval Graph (CFG & AST) Görselleştirme Altyapısı (10 Puan)  
-> - ✅ **User Story-2:** Radon & Halstead ile 16+ Kod Metriği, Kiviyat Diyagramı ve Blok Histogramı (10 Puan)  
-> - ✅ **User Story-3:** Tabular Q-Learning RL Ajanı ile Cover Rate Hesabı — LLM Kullanmadan (10 Puan)  
-> - ✅ **User Story-4:** Cover Rate, Test Sayısı, Emma/ReSharper Kapsama Tablosu ve RL Q-Tablo Gösterimi (10 Puan)  
-> - ✅ **Yazılım Kalite & Mimari:** N-Katmanlı Mimari, Singleton/Strategy/Factory/Builder Kalıpları, 51 Otomatik Test (White-Box + Selenium UI)
+> **Kapsam Durumu:** Tüm Kullanıcı Hikayeleri (**User Story 1–6**) + Kalite / Test / CI-CD Süreçleri Tamamlandı
+
+AutoTest-RL; Python kaynak kodlarını **Kontrol Akış Grafı (CFG)** ve **Soyut Sözdizim Ağacı (AST)** olarak görselleştiren, **Radon & Halstead** ile 16+ yazılım metriği çıkaran, **LLM kullanmadan Tabular Q-Learning Reinforcement Learning** ajanıyla otomatik test senaryoları üretip **Cover Rate** artıran, **Mutation Score / Test Execution Time / Compilation Rate** ölçen ve **4 farklı benchmark veri seti** üzerinde **Dateleake önleme protokolü** ile toplu test raporu üreten tam yığın (Full-Stack) bir yazılım sınama platformudur.
 
 ---
 
-## 📌 Proje Genel Bakışı
+## ✅ Proje Özeti ve Durum Tablosu
 
-Bu proje, Python kaynak kodlarını analiz ederek **Kontrol Akış Grafı (Control Flow Graph - CFG)** ve **Soyut Sözdizim Ağacı (Abstract Syntax Tree - AST)** modellerini çıkaran, döngüsel karmaşıklık ($V(G) = E - N + 2P$) ve en az 10 farklı yazılım metriğini (Radon, Halstead) hesaplayan ve **OpenAI HumanEval (164 problem)** veri setini interaktif bir web arayüzünde görselleştiren modern bir yazılım sınama platformudur.
-
----
-
-## 🎯 Tamamlanan Kullanıcı Hikayeleri
-
-### User Story-1: HumanEval Kod Çizge Görselleştirmesi (10 Puan)
-- **HumanEval Entegrasyonu:** 164 problemin tümü (fonksiyon imzası, prompt/docstring, referans çözüm, test kodları) listelenebilir, filtrelenebilir ve aranabilir.
-- **İki Farklı Graf Modu:**
-  1. **Control Flow Graph (CFG):** Fonksiyonun temel blokları (Basic Blocks), karar düğümleri (`If`), döngü düğümleri (`For`, `While`), `True` / `False` dal etiketleri, döngü geri dönüşleri (loop-back) ve çıkış düğümleri.
-  2. **Abstract Syntax Tree (AST):** Python AST hiyerarşik sözdizimi ağacı.
-- **İnteraktif Arayüz (@xyflow/react):**
-  - Düğümleri sürükleme, yakınlaştırma/uzaklaştırma (zoom/pan), mini-harita (minimap), otomatik hiyerarşik yerleşim (Dagre).
-  - Yukarıdan Aşağıya (`TB`) veya Soldan Sağa (`LR`) yerleşim yönü seçimi.
-  - Tıklanan düğümün kaynak kod satırlarını ve kod bloğunu vurgulayan Düğüm İnceleyici paneli.
-  - Grafı **JSON, SVG veya PNG** olarak dışa aktarabilme.
-- **Özel Kod Alanı (Custom Code Editor):** HumanEval dışındaki herhangi bir Python kodunu yapıştırıp anında grafını ve metriklerini çıkarabilme özelliği.
-
-### User Story-2: Koddan En Az 10 Metrik Üretimi (10 Puan)
-Notlandırma belgesindeki *"Koddan en az 10 adet metrik (ölçüt) üretimi. Hazır kütüphane bu iş için kullanılabilir Örnek radon"* maddesine uygun olarak **16 farklı yazılım metriği** üretilmektedir:
-1. **LOC (Lines of Code):** Toplam fiziksel kod satırı sayısı.
-2. **SLOC (Source LOC):** Boşluk ve yorumlar hariç kaynak kod satırları.
-3. **LLOC (Logical LOC):** Yürütülebilir mantıksal ifade sayısı.
-4. **Comments (Yorum Satırları):** Belgelendirme ve açıklama satırları.
-5. **Comment Ratio (%):** Yorum satırı oranı ($Comments / (SLOC + Comments)$).
-6. **Cyclomatic Complexity $V(G)$:** Radon McCabe döngüsel karmaşıklığı.
-7. **Cyclomatic Complexity Rank:** A'dan F'ye harf notu.
-8. **CFG Cyclomatic Complexity:** Graf tabanlı $E - N + 2P$ karmaşıklığı.
-9. **Decision Points Count:** `If`, `Elif` ve koşullu dallanma adedi.
-10. **Loop Count:** `For` ve `While` döngü blokları sayısı.
-11. **Maintainability Index (MI):** Bakım Yapılabilirlik İndeksi (0 - 100).
-12. **Maintainability Rank:** A, B veya C bakım derecesi.
-13. **Halstead Program Vocabulary ($\eta = \eta_1 + \eta_2$):** Tekil operatör ve operandların toplamı.
-14. **Halstead Program Length ($N = N_1 + N_2$):** Toplam operatör ve operand adedi.
-15. **Halstead Volume ($V = N \log_2 \eta$):** Program bilgi hacmi (bit).
-16. **Halstead Difficulty ($D = \frac{\eta_1}{2} \cdot \frac{N_2}{\eta_2}$):** Algoritmik zorluk derecesi.
-17. **Halstead Effort ($E = D \cdot V$):** Zihinsel çaba katsayısı.
-18. **Halstead Time to Program ($T = E / 18$):** Tahmini geliştirme süresi (saniye).
-19. **Halstead Delivered Bugs ($B = V / 3000$):** Kod tabanındaki tahmini hata adedi.
-
-#### 📊 Source Monitor & SonarQube Kriterleri (Kiviyat & Blok Histogram)
-Notlandırma belgesindeki kalite kriterlerini karşılamak amacıyla:
-- **Kiviyat (Radar) Grafiği:** Bakım İndeksi, Basitlik, Yorum Yoğunluğu, Anlaşılabilirlik ve Kontrol Akışı Dengesi olmak üzere 5 eksende görselleştirilir.
-- **Blok Histogramı:** Fonksiyon bloklarının karmaşıklık derecelerine (A: 1-5, B: 6-10, C: 11-20, D: 21-30, E: 31-40, F: 41+) göre dağılım çubuğu.
-- **Metrik Karnesi İndirme:** Tüm metrikler tek tıkla JSON formatında indirilebilir.
+| Bileşen / Hikaye | Kapsam | Durum |
+|---|---|---|
+| **User Story-1** | HumanEval (164 problem) CFG & AST graf görselleştirme, Dagre yerleşimi, Düğüm İnceleyici, Özel Kod & PNG/SVG/JSON dışa aktarım | ✅ Tamamlandı |
+| **User Story-2** | Radon & Halstead ile 19 metrik, 5 eksenli Kiviyat (Radar) Grafiği, Blok Histogramı ve JSON karne | ✅ Tamamlandı |
+| **User Story-3** | **Tabular Q-Learning RL Ajanı** (LLM olmadan) + `sys.settrace` tabanlı satır bazlı Cover Rate hesabı | ✅ Tamamlandı |
+| **User Story-4** | Cover Rate & Test Sayısı KPI kartları, Emma / ReSharper tarzı satır kapsama tablosu ve Q-Tablo görünümü | ✅ Tamamlandı |
+| **User Story-5** | AST tabanlı **Mutation Score**, **Test Execution Time (ms)** ve **Compilation Rate (%)** analizi | ✅ Tamamlandı |
+| **User Story-6** | 4 veri seti (271 benzersiz görev), 3 aşamalı **Dateleake önleme protokolü**, CSV/JSON toplu değerlendirme | ✅ Tamamlandı |
+| **Arayüz (UI/UX)** | Soft Light (varsayılan) & Soft Dark çift tema, duyarlı panel düzeni, klavye kısayolları (`Ctrl+K`, `Ctrl+↵`) | ✅ Tamamlandı |
+| **Test & Kalite** | **86 otomatik test** (60 Backend + 26 Frontend), **12 White-Box** (`unittest`), **4 Selenium E2E**, SonarCloud (`main.yml`) & CI (`ci.yml`) | ✅ %95 Backend · %94.53 Frontend |
 
 ---
 
-## 🏗️ N-Katmanlı Mimari (N-Tier Architecture)
+## 🖼️ Ekran Görüntüleri (Arayüz Turu)
 
+### 1. Ana Dashboard — Soft Light Tema & Kontrol Akış Grafiği (CFG)
+> HumanEval görev gezgini, renk kodlu CFG düğümleri (`GİRİŞ`, `DÖNGÜ`, `KARAR`, `İŞLEM BLOĞU`, `RETURN`), mini harita ve sağda sözdizimi vurgulu Python kod paneli.
+
+![Ana Dashboard - Soft Light CFG](docs/screenshots/01-dashboard-light-cfg.png)
+
+### 2. Soft Dark Tema & Soyut Sözdizim Ağacı (AST)
+> Tek tıkla geçiş yapılabilen göz yormayan **Soft Dark** mod ve fonksiyonun tam hiyerarşik **AST** ağaç görünümü.
+
+![Ana Dashboard - Soft Dark AST](docs/screenshots/02-dashboard-dark-ast.png)
+
+### 3. User Story-2 — Yazılım Metrikleri, Kiviyat (Radar) ve Blok Histogramı
+> Bakım İndeksi (MI), Radon McCabe V(G), CFG V(G), Halstead ölçümleri, 5 eksenli Kiviyat radarı, karmaşıklık blok histogramı ve JSON indirme.
+
+![Yazılım Metrikleri Modalı](docs/screenshots/03-metrics-modal.png)
+
+### 4. User Story-3 & Story-4 — RL Cover Rate, Test Sayısı ve Emma / ReSharper Kapsama Görünümü
+> LLM kullanılmadan çalıştırılan **Tabular Q-Learning** ajanı, baz vs RL Cover Rate karşılaştırması, toplam test sayısı, satır bazlı kapsama haritası ve Q-Tablo izlemesi.
+
+![RL Cover Rate Analizi](docs/screenshots/04-rl-coverage-modal.png)
+
+### 5. User Story-5 — Mutation Score, Test Execution Time ve Compilation Rate
+> AST mutasyon operatörleriyle yakalanan/yaşayan mutant analizi, kullanıcı/RL test çalıştırma süre profili (ms) ve derlenme oranı.
+
+![Story-5 Mutasyon ve Süre Sekmesi](docs/screenshots/05-story5-quality-tab.png)
+
+### 6. User Story-6 — Toplu Test Modülü & Dateleake Önleme Raporu
+> `TestGenEvalLite`, `TestGenEval`, `HumanEval` ve `67_Python_Code_Small_DataSet` veri setlerinin 3 aşamalı veri sızıntısı önleme protokolüyle toplu testi ve CSV/JSON dışa aktarımı.
+
+![Story-6 Toplu Test Modülü](docs/screenshots/06-batch-test-modal.png)
+
+---
+
+## 🎯 Tamamlanan Özellikler ve Kullanıcı Hikayeleri
+
+### User Story-1: HumanEval Kod Çizge Görselleştirmesi
+- **HumanEval Entegrasyonu:** `data/humaneval.jsonl` içindeki **164 problem**; zorluk filtreleri (`Tümü`, `Kolay`, `Orta`, `Zor`), anlık arama (`Ctrl+K`) ve kod sekmeleri (`Tam Kod`, `Çözüm`, `Prompt`, `Testler`) ile gezilebilir.
+- **Çift Graf Modu:**
+  - **CFG (Control Flow Graph):** Temel bloklar, karar düğümleri (`If`), döngüler (`For`, `While`), `True`/`False` dalları, geri dönüş kenarları (`loop-back`) ve çıkış düğümleri (`V(G) = E - N + 2P`).
+  - **AST (Abstract Syntax Tree):** Python `ast` modülü tabanlı sözdizimi ağacı.
+- **İnteraktif Kanvas (`@xyflow/react` + `dagre`):** Sürükle/bırak, zoom/pan, mini-harita, Dikey (`TB`) / Yatay (`LR`) yerleşim, düğüme tıklayınca satır bazlı kod inceleme (**InspectorPanel**) ve **JSON / SVG / PNG** dışa aktarma.
+- **Özel Kod Modu:** Hazır şablonlar (`Not Hesaplama`, `İkili Arama`, `Hesap Makinesi`) veya kullanıcı tarafından yazılan herhangi bir Python kodu için anlık analiz.
+
+### User Story-2: Koddan 10+ Yazılım Metriği Üretimi
+`radon` kütüphanesi ve özel CFG hesaplayıcısı üzerinden **19 metrik**, **5 eksenli Kiviyat (Radar) Grafiği** ve **Blok Histogramı (A–F)** üretilir:
+- **Satır Metrikleri:** `LOC`, `SLOC`, `LLOC`, `Comments`, `Blank`, `Comment Ratio (%)`
+- **Karmaşıklık & Bakım:** `Cyclomatic Complexity V(G)`, `CC Rank (A–F)`, `CFG V(G)`, `Decision Count`, `Loop Count`, `Function Count`, `Maintainability Index (MI)`, `MI Rank`
+- **Halstead Metrikleri:** `Vocabulary (η)`, `Length (N)`, `Calculated Length`, `Volume (V)`, `Difficulty (D)`, `Effort (E)`, `Time (T)`, `Estimated Bugs (B = V / 3000)`
+
+### User Story-3 & Story-4: LLM Olmadan RL Tabanlı Cover Rate ve Test Sayısı
+- **Tabular Q-Learning RL Ajanı (`backend/services/rl_agent.py`):** Büyük dil modeli (LLM) kullanmaz; AST ve tip çıkarımından elde ettiği girdi uzayında (`ε-greedy` keşif, Q-tablosu güncelleme, kapsanmamış satır ödüllendirme) otomatik test girdileri üretir.
+- **Gerçek Yürütme & İzleme (`backend/services/coverage_tracer.py`):** `sys.settrace` tabanlı izleyici ile hem kullanıcının testlerini hem RL ajanının ürettiği testleri çalıştırarak satır kapsama haritasını çıkarır.
+- **Görselleştirme:** `Cover Rate` (`%`), `Baz vs RL Kazanım`, `Toplam Test Sayısı` (`Kullanıcı + RL`), Emma / ReSharper tarzı satır bazlı kapsama özeti, test senaryoları listesi ve öğrenme eğrisi / Q-Tablo görünümü.
+
+### User Story-5: Test Kalitesi Metrikleri
+- **Mutation Score (`backend/services/mutation_service.py`):** Karşılaştırma, aritmetik, mantıksal operatör ve sabit değerler üzerinde AST tabanlı mutantlar üreterek öldürülen/yaşayan mutant oranını hesaplar.
+- **Test Execution Time (`ms`):** Kullanıcı testleri, RL testleri ve mutasyon çalıştırmaları için toplam, ortalama, min/maks süre profili.
+- **Compilation Rate (`%`):** Kaynak kod ve üretilen test birimlerinin sentaks/derlenme başarı oranı.
+
+### User Story-6: Toplu Test Modülü & Dateleake Önleme Protokolü
+4 farklı veri seti toplam **271 benzersiz görev** ile tek panelde çalıştırılır:
+
+| Aşama | Veri Seti | Görev Sayısı | Amaç (Dateleake Önleme) |
+|---|---|---|---|
+| **Aşama 1 · Dev / Tuning** | `TestGenEvalLite` | 16 | RL ödül fonksiyonu ve hiperparametre ayarı |
+| **Aşama 2 · Ana Deney** | `TestGenEval` | 24 | Çekirdek Coverage, Mutasyon ve Süre ölçümü |
+| **Aşama 3 · Bağımsız Dış Test** | `HumanEval` | 164 | Farklı görev kümesinde genellenebilirlik testi |
+| **Aşama 3 · Bağımsız Dış Test** | `67_Python_Code_Small_DataSet` | 67 | İkinci bağımsız küme üzerinde doğrulama |
+
+- **Otomatik Çakışma Denetimi (`BenchmarkDatasetRepository.check_data_leakage`):** Veri setleri arası kod/görev sızıntısı olmadığı doğrulanır ve sonuçlar **CSV / JSON** olarak indirilebilir.
+
+---
+
+## 🛠️ Teknoloji Yığını (Tech Stack)
+
+| Katman | Teknolojiler |
+|---|---|
+| **Backend** | Python 3.12+, FastAPI, Uvicorn, Pydantic v2, NetworkX, Radon, `sys.settrace`, `ast` |
+| **Frontend** | React 19, TypeScript, Vite 8, Tailwind CSS v4, `@xyflow/react`, `dagre`, `axios`, `html-to-image`, `lucide-react` |
+| **Test & Kalite** | Pytest, `pytest-cov`, `unittest`, Selenium 4 (Headless Chrome), Vitest, `@testing-library/react`, `@vitest/coverage-v8`, Oxlint |
+| **DevOps & CI** | GitHub Actions, SonarCloud, Docker, Docker Compose, Kubernetes |
+
+---
+
+## 🏗️ N-Katmanlı Mimari ve Proje Yapısı
+
+```text
+┌──────────────────────────────────────────────────────────────────────┐
+│ 1. Sunum Katmanı (frontend/src/)                                     │
+│    • React 19 + TypeScript + Soft Light / Soft Dark CSS Değişkenleri│
+│    • @xyflow/react + Dagre CFG/AST Kanvası & Düğüm İnceleyici        │
+│    • Story 2-6 Modalları (Metrics, Coverage, QualityTab, BatchTest)  │
+└──────────────────────────────────┬───────────────────────────────────┘
+                                   │ REST API (JSON / CSV)
+┌──────────────────────────────────▼───────────────────────────────────┐
+│ 2. Denetleyici Katmanı (backend/controllers/)                        │
+│    • dataset_controller · graph_controller · metric_controller       │
+│    • coverage_controller · quality_controller · batch_controller     │
+└──────────────────────────────────┬───────────────────────────────────┘
+                                   │
+┌──────────────────────────────────▼───────────────────────────────────┐
+│ 3. Servis Katmanı (backend/services/)                                │
+│    • graph/{CFGGraphGenerator, ASTGraphGenerator, Factory, Builder}  │
+│    • MetricService · CoverageService · RLAgent (Q-Learning)          │
+│    • MutationService · TestQualityService · BatchTestService         │
+└──────────────────────────────────┬───────────────────────────────────┘
+                                   │
+┌──────────────────────────────────▼───────────────────────────────────┐
+│ 4. Veri Erişim Katmanı (backend/repositories/ & data/)               │
+│    • HumanEvalRepository (Singleton, Thread-Safe)                    │
+│    • BenchmarkDatasetRepository (4 JSONL Veri Seti, 271 Görev)       │
+└──────────────────────────────────────────────────────────────────────┘
 ```
-┌─────────────────────────────────────────────────────────────┐
-│ 1. Sunum Katmanı (Presentation Layer)                       │
-│    • Modern Web Dashboard (React 19 + TypeScript + Tailwind)│
-│    • İnteraktif Çizge Motoru (@xyflow/react / Dagre)        │
-│    • Story-2 Metrik Modalı (16+ Metrik, Kiviyat, Histogram) │
-└──────────────────────────────┬──────────────────────────────┘
-                               │ REST API (JSON)
-┌──────────────────────────────▼──────────────────────────────┐
-│ 2. API / Denetleyici Katmanı (Controller Layer)             │
-│    • FastAPI REST API Uç Noktaları                          │
-│    • /api/datasets/humaneval, /api/graph/generate           │
-│    • /api/metrics/analyze, /api/metrics/dataset/summary     │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-┌──────────────────────────────▼──────────────────────────────┐
-│ 3. İş Mantığı / Servis Katmanı (Service Layer)              │
-│    • CFGGraphGenerator & ASTGraphGenerator                 │
-│    • MetricService (Radon, Halstead, Kiviyat & Histogram)   │
-│    • DatasetService (Görev yönetimi ve tam kod üretimi)     │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-┌──────────────────────────────▼──────────────────────────────┐
-│ 4. Veri Erişim Katmanı (Repository Layer)                   │
-│    • HumanEvalRepository (Singleton, Thread-Safe JSONL)     │
-│    • data/humaneval.jsonl (164 problem)                     │
-└─────────────────────────────────────────────────────────────┘
+
+### Tasarım Kalıpları
+1. **Singleton Pattern:** `HumanEvalRepository` ve `ConfigManager` uygulama genelinde tekil ve thread-safe erişim sağlar.
+2. **Strategy Pattern:** `BaseGraphGenerator` soyutlaması altında `CFGGraphGenerator` ve `ASTGraphGenerator` stratejileri çalışır.
+3. **Factory Pattern:** `GraphGeneratorFactory` gelen `cfg` / `ast` isteğine göre uygun stratejiyi üretir.
+4. **Builder Pattern:** `CFGBuilder` temel blok, karar/döngü düğümü, kenar ve karmaşıklık hesaplarını adım adım inşa eder.
+
+<details>
+<summary>📂 Dizin Ağacı</summary>
+
+```text
+AutoTestRL-YazilimSinama/
+├── backend/
+│   ├── config.py
+│   ├── main.py
+│   ├── controllers/         # 6 FastAPI router controller
+│   ├── models/              # Pydantic istek/yanıt şemaları
+│   ├── repositories/        # HumanEval & 4 benchmark veri seti erişimi
+│   └── services/            # CFG/AST, Radon/Halstead, RL Q-Learning, Mutation, Batch
+├── frontend/
+│   ├── src/
+│   │   ├── components/      # Header, Sidebar, Canvas, CodePanel, Modals, Nodes, Edges
+│   │   ├── services/        # api.ts, dagreLayout.ts, graphParser.ts
+│   │   ├── utils/           # exportUtils.ts, pythonHighlight.tsx
+│   │   └── App.tsx
+│   ├── tests/               # 4 Vitest + RTL test paketi (26 test)
+│   └── dist/                # Önceden derlenmiş üretim arayüzü
+├── data/                    # humaneval, testgeneval, testgenevallite, 67_python_code_small (.jsonl)
+├── tests/                   # Backend Pytest, unittest White-Box & Selenium E2E testleri (60 test)
+├── docs/
+│   ├── screenshots/         # Arayüz ekran görüntüleri (01..06.png)
+│   └── WHITE_BOX_TEST_RAPORU.md
+├── scripts/
+│   └── quality_audit.py     # Yerel kalite ve kapsam raporu üreticisi
+├── .github/workflows/
+│   ├── main.yml             # SonarCloud (Backend XML + Frontend LCOV)
+│   └── ci.yml               # Derleme, test ve GitHub Step Summary
+├── Dockerfile
+├── docker-compose.yml
+├── k8s/deployment.yaml
+├── requirements.txt
+└── run.py / run.sh / run.bat
 ```
+
+</details>
 
 ---
 
-## 🧩 Kullanılan Tasarım Kalıpları (Design Patterns)
+## 🔌 REST API Uç Noktaları
 
-1. **Singleton Pattern:**
-   - `HumanEvalRepository`: 164 HumanEval görevini belleğe bir kez yükler ve thread-safe çift kilit mekanizmasıyla yönetir.
-   - `AppConfig / ConfigManager`: Uygulama genelinde merkezi konfigürasyon sağlar.
-2. **Strategy Pattern:**
-   - `BaseGraphGenerator`: Graf üretim algoritması arayüzü.
-   - `CFGGraphGenerator` ve `ASTGraphGenerator`: Somut graf üretim stratejileri.
-3. **Factory Pattern:**
-   - `GraphGeneratorFactory`: İstenen graf türüne (`cfg` veya `ast`) göre doğru üretici stratejisini dinamik olarak oluşturur.
-4. **Builder Pattern:**
-   - `CFGBuilder`: Düğümleri, temel blokları, kenarları ve döngüsel karmaşıklığı adım adım inşa eder.
+Sunucu çalışırken interaktif **Swagger UI** `http://localhost:8000/docs`, **ReDoc** ise `http://localhost:8000/redoc` adresindedir.
+
+| Alan | Metot ve Yol | Açıklama |
+|---|---|---|
+| **Sistem & Kısayol** | `GET /api/health` | Sunucu sağlık kontrolü ve aktif özellik durumu |
+| | `GET /api/tasks`, `GET /api/tasks/{task_id}` | Frontend için zenginleştirilmiş HumanEval görev listesi / detayı |
+| | `POST /api/graph/analyze` | React Flow formatında CFG/AST düğüm ve kenar üretimi |
+| **Veri Seti** | `GET /api/datasets/humaneval` | Sayfalama ve arama destekli HumanEval listesi |
+| | `GET /api/datasets/humaneval/{task_id}` | Tekil HumanEval görevi |
+| **Graf** | `POST /api/graph/generate` | Ham kaynak koddan CFG veya AST üretimi |
+| | `GET /api/graph/humaneval/{task_id}` | HumanEval görevinin CFG veya AST grafı |
+| **Metrikler** | `POST /api/metrics/analyze` | 19 Radon/Halstead metriği + Kiviyat + Blok Histogramı |
+| | `GET /api/metrics/humaneval/{task_id}` | HumanEval görevi için kod metrikleri |
+| | `GET /api/metrics/dataset/summary` | Tüm HumanEval veri seti özet metrikleri |
+| **RL Coverage** | `POST /api/coverage/analyze` | Story 3-4 (+5): Tabular Q-Learning RL Cover Rate & Test Sayısı analizi |
+| | `POST /api/coverage/humaneval/{task_id}` | Seçili HumanEval görevi için RL Cover Rate analizi |
+| **Mutasyon & Kalite** | `POST /api/quality/analyze` | Story-5: Mutation Score, Execution Time ve Compilation Rate |
+| | `POST /api/quality/humaneval/{task_id}` | Seçili HumanEval görevi için kalite metrikleri |
+| **Toplu Test** | `GET /api/batch/datasets` | 4 benchmark veri seti ve Dateleake önleme durumu |
+| | `GET /api/batch/datasets/{dataset_id}/tasks` | İlgili veri setindeki görev özetleri |
+| | `POST /api/batch/run` | 4 veri seti üzerinde toplu deney yürütme |
+| | `POST /api/batch/export/csv` | Toplu test raporunu UTF-8 CSV olarak indirme |
 
 ---
 
 ## 🚀 Kurulum ve Çalıştırma
 
-**Gereksinim:** Python 3.10+ (önceden derlenmiş arayüz repoda yer aldığı için Node.js kurulumu gerekmez).
+### 1. Hızlı Başlatma (Önerilen)
+Önceden derlenmiş arayüz (`frontend/dist`) repoda mevcuttur; yalnızca Python 3.10+ gereklidir.
 
-- **Windows:** `run.bat` dosyasına çift tıklayın veya terminalde aşağıdaki komutu çalıştırın:
+- **Linux / macOS:**
+  ```bash
+  ./run.sh
+  # veya
+  python3 run.py
+  ```
+- **Windows:**
+  `run.bat` dosyasına çift tıklayın veya:
   ```bat
   python run.py
   ```
-- **macOS / Linux:**
-  ```bash
-  ./run.sh
-  ```
-  veya
-  ```bash
-  python3 run.py
-  ```
 
-Bu betik otomatik olarak:
-1. Python sanal ortamını (`venv`) ve bağımlılıkları kontrol eder,
-2. Derlenmiş frontend'i hazır eder,
-3. FastAPI sunucusunu ayağa kaldırır (`http://localhost:8000`),
-4. Varsayılan tarayıcınızı otomatik olarak açar.
+Betik otomatik olarak sanal ortamı (`venv`), bağımlılıkları ve FastAPI sunucusunu (`http://localhost:8000`) hazırlayıp tarayıcınızı açar.
 
-API Dokümantasyonuna (Swagger UI) `http://localhost:8000/docs` adresinden erişebilirsiniz.
-
----
-
-## 🧪 Birim Testler & Kod Kapsamı (White-Box Testing)
-
-Notlandırma kriterlerinde yer alan White-Box test gereksinimine uygun olarak kapsamlı bir birim test paketi hazırlanmıştır:
-
+### 2. Geliştirici Modu (Backend + Frontend Ayrı)
 ```bash
-./venv/bin/python -m pytest --cov=backend tests/ -v
+# Backend
+./venv/bin/python -m uvicorn backend.main:app --reload --port 8000
+
+# Frontend (ayrı terminalde)
+cd frontend
+npm install
+npm run dev
 ```
 
-Toplam **51 adet birim, entegrasyon ve UI testi** (%100 Başarı, **%86 Kod Kapsamı**):
-- `test_whitebox.py`: **xUnit/NUnit/JUnit muadili `unittest` sınıfları** ile 10 adet saf white-box testi. Belgedeki `HomeController.Register` örneğinde olduğu gibi denetleyiciler ve servisler **HTTP katmanı atlanarak doğrudan** çağrılır (WB-01 … WB-10).
-- `test_selenium_ui.py`: Gerçek Chrome üzerinde **3 adet Selenium uçtan uca testi** (ana sayfa + backend bağlantısı, hazır şablonla graf üretimi, koyu tema + metrikler penceresi). Selenium/Chrome yoksa testler otomatik `skipped` olur.
-- `test_api.py`: Tüm FastAPI uç noktaları (Health, Dataset, Graph, Metrics).
-- `test_dataset.py`: Singleton repository, görev arama ve sayfalama.
-- `test_graph.py`: Factory, Strategy, CFG koşul dallanmaları (`True`/`False`), döngüler ve AST doğruluk testleri.
-- `test_metrics.py`: En az 10 metrik üretimi doğrulaması, Radon satır metrikleri, karmaşıklık, Halstead formülleri, Kiviyat ve Blok Histogram testleri.
-- `test_coverage_rl.py`, `test_story5_quality.py`, `test_story6_batch.py`: Story-3 – Story-6 RL, mutasyon ve toplu test senaryoları.
-
-White-Box test paketi tek başına şu komutlarla da çalıştırılabilir:
-
+Üretim paketi derlemek için:
 ```bash
-./venv/bin/python -m pytest tests/test_whitebox.py -v      # 10 test
-./venv/bin/python -m unittest tests.test_whitebox -v       # xUnit tarzı
-./venv/bin/python -m pytest tests/test_selenium_ui.py -v   # 3 Selenium testi
+cd frontend && npm run build
 ```
 
-Ayrıntılı test case tablosu ve sonuç raporu: [`docs/WHITE_BOX_TEST_RAPORU.md`](docs/WHITE_BOX_TEST_RAPORU.md)
-
----
-
-## 🛡️ Otomasyonlar, CI/CD ve Kalite Denetimi (SonarQube & Kubernetes)
-
-### 1. Otomatik Test Skoru ve Kalite Denetimi CLI
-Hocaya veya jüriye tek komutla SonarQube & Source Monitor kalite skorunu göstermek için:
-
-```bash
-./scripts/quality_audit.py
-```
-Bu betik:
-- Testleri ve test kapsamını (%85.6) ölçer,
-- Radon CC ve MI değerlerini çıkarır,
-- SonarQube kalite skorunu hesaplar (**81.8 / 100 - Grade B**),
-- Tarayıcıda açılmaya hazır görsel **`reports/quality_audit_report.html`** paneli üretir.
-
-### 2. GitHub Actions CI/CD Pipeline
-- `.github/workflows/ci.yml`: GitHub'a her push ve PR yapıldığında testleri otomatik çalıştırır, frontend'i derler, coverage raporunu çıkarır ve GitHub Step Summary alanına kalite tablosunu basar.
-
-### 3. Docker & Kubernetes (Containerization)
-Projeyi konteyner ortamında çalıştırmak için:
-
+### 3. Docker & Kubernetes
 ```bash
 # Docker Compose ile başlatma
 docker compose up --build
@@ -192,12 +255,50 @@ docker compose up --build
 # Kubernetes kümesine dağıtma
 kubectl apply -f k8s/deployment.yaml
 ```
-Liveness ve readiness probları `/api/health` uç noktasına bağlıdır.
+`livenessProbe` ve `readinessProbe` kontrolleri `/api/health` uç noktasına bağlıdır.
 
 ---
 
-## 📈 Gelecek Aşamalar (Story 3 - 6 Entegrasyonu)
+## 🧪 Testler, White-Box, Selenium E2E ve Kod Kapsamı
 
-- **Story-3 & 4 (RL ile Test Case & Coverage):** CFG grafımız, RL ajanı için durum (state) ve ödül (reward) hesaplama matrisine doğrudan bağlanacaktır.
-- **Story-5 (Mutasyon & Süre):** Test çalıştırma ve mutasyon motoru servise eklenecek.
-- **Story-6 (Toplu Test Modülü):** Repository katmanı `67_Python_Code_Small` ve `TestGenEval` gibi veri setlerini de destekleyecek şekilde genişleyecek.
+Projede toplam **86 otomatik test** yer almaktadır:
+
+### Backend Testleri (60 Test — %95 Kapsam)
+- **`tests/test_whitebox.py` (`12/12` — `WB-01` … `WB-12`):** `unittest.TestCase` ile **HTTP katmanı tamamen atlanarak** 6 controller (`dataset`, `graph`, `metric`, `coverage`, `quality`, `batch`) doğrudan çağrılır; iş mantığı ve `HTTPException` hata yolları doğrulanır.
+- **`tests/test_selenium_ui.py` (`4/4` — `UI-01` … `UI-04`):** Canlı Uvicorn + headless Google Chrome üzerinde 4 E2E senaryosu (ana sayfa & API bağlantısı, özel kod/şablonla graf üretimi, koyu tema & metrikler modalı, RL Coverage & canlı Cover Rate akışı). Chrome/Selenium yoksa testler güvenli biçimde `skipped` olur.
+- **Modül & Story Testleri:** `test_api.py`, `test_dataset.py`, `test_graph.py`, `test_metrics.py`, `test_coverage_rl.py`, `test_story5_quality.py`, `test_story6_batch.py`, `test_backend_coverage_boost.py`.
+
+```bash
+# Tüm backend testleri ve kapsam raporu (60 test, %95 kapsam)
+./venv/bin/python -m pytest --cov=backend --cov-report=term tests/ -v
+
+# Yalnızca White-Box testleri (xUnit/unittest tarzı ve pytest)
+./venv/bin/python -m unittest tests.test_whitebox -v
+./venv/bin/python -m pytest tests/test_whitebox.py -v
+
+# Yalnızca Selenium E2E arayüz testleri
+./venv/bin/python -m pytest tests/test_selenium_ui.py -v
+```
+
+### Frontend Testleri (26 Test — %94.53 Satır Kapsamı)
+`tests/layoutAndPanels.test.tsx`, `tests/modals.test.tsx`, `tests/nodesAndCanvas.test.tsx`, `tests/services.test.ts` dosyaları Vitest + React Testing Library + `@vitest/coverage-v8` ile çalışır:
+
+```bash
+cd frontend
+npm run test:coverage   # 4 test dosyası, 26 test, %94.53 Lines kapsamı + lcov.info
+npm run lint            # oxlint src (0 hata, 0 uyarı)
+```
+
+Ayrıntılı White-Box ve Selenium test matrisi: [`docs/WHITE_BOX_TEST_RAPORU.md`](docs/WHITE_BOX_TEST_RAPORU.md)
+
+---
+
+## 🛡️ CI/CD, SonarCloud ve Yerel Kalite Denetimi
+
+- **SonarCloud Hattı (`.github/workflows/main.yml`):** Backend için `coverage.xml`, frontend için `frontend/coverage/lcov.info` üretip SonarCloud analizine gönderir (**Overall Coverage %90.5+**, **Security A**, **Reliability A**, **Maintainability A**, **0 açık sorun**).
+- **CI Kalite Hattı (`.github/workflows/ci.yml`):** Frontend derlemesi, backend test kapsamı ve Step Summary kalite karnesini üretir.
+- **Yerel Denetim CLI:**
+  ```bash
+  ./venv/bin/python scripts/quality_audit.py
+  ```
+  Tarayıcıda açılabilen görsel kalite raporunu `reports/quality_audit_report.html` dosyasına yazar.
