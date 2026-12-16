@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  id-token: write
   contents: read
 
 jobs:
@@ -44,12 +45,15 @@ jobs:
           npm ci --ignore-scripts
           npm run test:coverage
 
+      - name: Authenticate with SonarQube Cloud (OIDC)
+        uses: SonarSource/sonarqube-auth-action@v1
+        id: auth
+
       - name: SonarCloud Scan
-        uses: SonarSource/sonarqube-scan-action@v4
+        uses: SonarSource/sonarqube-scan-action@v8
         with:
           args: >
-            -Dsonar.projectKey=yigitkckcn_AutoTestRL
-            -Dsonar.organization=yigitkckcn
+            -Dsonar.organization=${{ steps.auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
